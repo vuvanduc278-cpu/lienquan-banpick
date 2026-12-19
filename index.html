@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cấm Chọn LQ">
+<title>Cấm Chọn Liên Quân</title>
+<meta name="description" content="Công cụ mô phỏng cấm chọn (ban pick) rank Liên Quân Mobile: chọn đội đi trước, lượt chọn 1-2-2-2-2-1, nhận gợi ý tướng theo đường, khắc chế và mức rank.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%E2%9A%94%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>:root{--bg:#f3f4f8;--card:#fff;--fg:#161a26;--mut:#667089;--line:#e3e6ee;--acc:#b9770a;--acc2:#fff3d6;--ok:#1b8a4b;--bad:#c23a3a;--onacc:#fff;--chip:#eceff5;--sh:0 1px 2px rgba(20,25,45,.06),0 6px 18px rgba(20,25,45,.06);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1220;--card:#171d30;--fg:#eceff8;--mut:#9aa4c2;--line:#262e48;--acc:#f0b43c;--acc2:#2c2410;--ok:#4cc27f;--bad:#ff7a7a;--onacc:#1b1503;--chip:#212944;--sh:none;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1220;--card:#171d30;--fg:#eceff8;--mut:#9aa4c2;--line:#262e48;--acc:#f0b43c;--acc2:#2c2410;--ok:#4cc27f;--bad:#ff7a7a;--onacc:#1b1503;--chip:#212944;--sh:none;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;padding-bottom:max(28px,env(safe-area-inset-bottom))}
+#app{max-width:560px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-left)) 0 max(14px,env(safe-area-inset-right))}
+button{font:inherit;color:inherit;cursor:pointer}
+header.top{padding:max(16px,env(safe-area-inset-top)) 0 6px;display:flex;align-items:flex-start;gap:10px}
+header.top h1{margin:0;font-size:22px;line-height:1.15;letter-spacing:-.01em}
+header.top p{margin:3px 0 0;color:var(--mut);font-size:12.5px}
+header.top .sp{flex:1;min-width:0}
+.ghost{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 11px;font-size:13px;color:var(--mut)}
+.card{background:var(--card);border-radius:16px;box-shadow:var(--sh);border:1px solid var(--line);padding:14px;margin:12px 0}
+.card h2{margin:0 0 2px;font-size:16px;display:flex;align-items:center;gap:8px}
+.card h2 .n{width:22px;height:22px;border-radius:50%;background:var(--acc);color:var(--onacc);font-size:12.5px;display:grid;place-items:center;flex:none}
+.sub{margin:0 0 10px;color:var(--mut);font-size:12.5px}
+.ranks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rk{border:1.5px solid var(--line);background:var(--chip);border-radius:12px;padding:9px 10px;text-align:left;min-width:0}
+.rk b{display:block;font-size:13.5px;line-height:1.25}
+.rk span{display:block;font-size:11.5px;color:var(--mut);margin-top:2px;line-height:1.3}
+.rk.on{border-color:var(--acc);background:var(--acc2)}
+.rk.on b{color:var(--acc)}
+.lanes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+.ln{border:1.5px solid var(--line);background:var(--chip);border-radius:10px;padding:8px 2px;font-size:12.5px;font-weight:600;min-width:0}
+.ln.on{border-color:var(--acc);background:var(--acc2);color:var(--acc)}
+.lab{font-size:12px;color:var(--mut);margin:10px 0 6px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.bans{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.slot{position:relative;border:1.5px dashed var(--line);background:var(--chip);border-radius:12px;min-height:62px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;overflow:hidden}
+.slot .nm{font-size:11px;line-height:1.1;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.slot.full{border-style:solid}
+.slot .plus{font-size:20px;color:var(--mut);line-height:1}
+.slot.ban.full{opacity:.92}
+.slot.ban.full .av{filter:grayscale(.55)}
+.slot.ban.full::after{content:"";position:absolute;left:8%;right:8%;top:50%;height:2px;background:var(--bad);transform:rotate(-24deg);opacity:.8}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff;flex:none;background:hsl(var(--h) 55% 46%)}
+.pk{display:grid;grid-template-columns:62px 1fr 1fr;gap:6px;align-items:stretch;margin-bottom:6px}
+.pk.head{margin-bottom:4px}
+.pk.head div{font-size:12px;color:var(--mut);font-weight:600;text-align:center}
+.pk .l{font-size:12px;font-weight:700;display:flex;flex-direction:column;justify-content:center}
+.pk .l small{font-weight:600;color:var(--acc);font-size:10.5px}
+.pk .slot{flex-direction:row;justify-content:flex-start;gap:7px;padding:6px 8px;min-height:50px}
+.pk .slot .nm{text-align:left;font-size:13px;white-space:normal;line-height:1.15}
+.pk .slot .av{width:30px;height:30px;font-size:13px}
+.pk .slot.me{border-color:var(--acc)}
+.pk .slot.en.full{border-color:var(--bad)}
+.pk .slot.myl{background:var(--acc2)}
+.sg{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:5px 10px;font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+.chip small{color:var(--mut);font-size:11px}
+.sugg{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.sugg:first-of-type{border-top:0;padding-top:4px}
+.sugg .rank{font-size:12px;font-weight:800;color:var(--acc);width:16px;flex:none;padding-top:2px}
+.sugg .av{width:42px;height:42px;font-size:19px}
+.sugg .bd{flex:1;min-width:0}
+.sugg .hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.sugg .hd b{font-size:16px}
+.sugg .cls{font-size:11.5px;color:var(--mut)}
+.sugg .sc{font-weight:800;color:var(--acc);font-size:15px}
+.why{margin:3px 0 0;font-size:13.5px}
+.why span+span::before{content:" · ";color:var(--mut)}
+.warn{margin:4px 0 0;font-size:12.5px;color:var(--bad)}
+.chk{margin:5px 0 0;font-size:11.5px;color:var(--mut)}
+.chk i{font-style:normal;color:var(--ok)}
+.btn{border:0;background:var(--acc);color:var(--onacc);border-radius:10px;padding:7px 12px;font-weight:700;font-size:13px}
+.btn.sec{background:var(--chip);color:var(--fg);border:1px solid var(--line);font-weight:600}
+.sugg .ac{margin-top:7px}
+.pred{padding:9px 0;border-top:1px solid var(--line)}
+.pred:first-of-type{border-top:0}
+.pred .ph{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;margin-bottom:5px}
+.pred .ph span{color:var(--mut);font-weight:600}
+.pred .row{display:flex;gap:6px;flex-wrap:wrap}
+.pred .loss{margin-top:5px;font-size:12px;color:var(--mut)}
+.pred .lock{font-size:13.5px;display:flex;gap:8px;align-items:center}
+.empty{color:var(--mut);font-size:13px;padding:6px 0}
+details{margin:12px 0}
+details>summary{cursor:pointer;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:600;font-size:14px;display:flex;justify-content:space-between;align-items:center;box-shadow:var(--sh)}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"+";color:var(--mut);font-size:18px;line-height:1}
+details[open]>summary::after{content:"–"}
+details .in{background:var(--card);border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;padding:12px 14px;margin-top:-8px;padding-top:18px;font-size:13.5px}
+details .in ul{margin:6px 0;padding-left:18px}
+details .in li{margin:4px 0}
+.rejl{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+.rejl:first-child{border-top:0}
+.rejl span{color:var(--mut);text-align:right;font-size:12.5px}
+form.add{display:grid;gap:8px;margin-top:8px}
+form.add input,form.add select{width:100%;font:inherit;font-size:16px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--fg)}
+.sheet{position:fixed;top:0;left:0;right:0;bottom:0;cursor:pointer;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,8,18,.55)}
+.sheet[hidden]{display:none}
+.sheet .pan{background:var(--card);width:100%;max-width:560px;max-height:88vh;max-height:88dvh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;padding:12px max(14px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-right))}
+.sheet .ph{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sheet .ph b{flex:1;font-size:15.5px}
+.sheet input[type=search]{width:100%;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--fg);margin-bottom:8px}
+.fl{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:4px;-webkit-overflow-scrolling:touch}
+.fl .chip{flex:none}
+.chip.on{border-color:var(--acc);background:var(--acc2);color:var(--acc)}
+.hl{overflow-y:auto;flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-content:start;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.hb{border:1px solid var(--line);background:var(--chip);border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.hb .nm{font-size:12px;text-align:center;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb small{font-size:10.5px;color:var(--mut)}
+.hb[disabled]{opacity:.38}
+.tgl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin:2px 0 8px}
+.tgl input{width:18px;height:18px}
+@media (min-width:480px){.hl{grid-template-columns:repeat(4,1fr)}}
+.foot{color:var(--mut);font-size:11.5px;text-align:center;margin:18px 0 6px}
+.av.sm{width:22px;height:22px;font-size:11px}
+.sheet .pan{cursor:auto}
+.tk{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:700;border:1.5px solid var(--line);background:var(--chip)}
+.tk.me{border-color:var(--acc)}.tk.en{border-color:var(--bad)}.tk.d{opacity:.45}.tk.c{outline:2px solid var(--fg)}.tk.u{background:var(--acc);color:var(--onacc)}
+.pk.one{grid-template-columns:62px 1fr}.pk.one2{grid-template-columns:1fr auto}
+</style></head>
+<body><div id="app"></div><div id="sheet" class="sheet" hidden><div class="pan"></div></div>
+<script>
+'use strict';
+const DATA={"meta":{"tierlq":"15/12/2026","garena":"13/12/2026","season":"S4 2026","patch":"10/12/2026","count":129,"contested":127,"pairsV":370,"pairsT":1239},"heroes":[{"n":"Airi","c":"Sát thủ","mg":0,"l":{"top":["S",4.08,0]},"g":[49.87,6.53,0.26,"T2"],"p":[13.1,4.7,51.3],"sy":["Annette","Baldum","Lumburr","Violet"],"cb":{"Butterfly":0.45,"Keera":0.55,"Maloch":0.45,"Taara":0.45,"Yena":0.55},"d":3.5},{"n":"Aleister","c":"Pháp sư","mg":1,"l":{"mid":["C",2.01,0]},"g":[48.66,5.54,38.13,"T2"],"p":null,"sy":["Baldum","Arum","Wonder Woman","Grakk"],"cb":{"Butterfly":0.45,"Evita":0.45,"Murad":0.45,"Quillen":0.45},"d":3.0},{"n":"Alice","c":"Trợ thủ","mg":1,"l":{"mid":["B",3.29,1],"sp":["B",3.29,0]},"g":[50.37,12.96,4.0,"T2"],"p":[7.4,9.2,55.5],"sy":["Tulen","Ilumia","Maloch","Natalya"],"cb":{"Arum":0.45,"Baldum":0.45,"Grakk":0.45,"Sinestrea":0.55,"Zill":0.55},"d":2.0},{"n":"Allain","c":"Đấu sĩ","mg":0,"l":{"top":["C",2.0,0]},"g":[50.06,12.61,3.82,"T2"],"p":null,"sy":["Maloch","Annette","Grakk","Lauriel"],"cb":{"Butterfly":0.45,"Florentino":1.0,"Murad":0.45,"Omen":0.55,"Paine":0.55,"Veres":0.45,"Zill":0.55},"d":4.0},{"n":"Amily","c":"Đấu sĩ","mg":0,"l":{"top":["D",1.75,0]},"g":[49.11,3.58,0.1,"T3"],"p":null,"sy":["Baldum","Annette","Grakk","Ormarr"],"cb":{"Allain":0.45,"Butterfly":0.45,"Florentino":0.45,"Lữ Bố":0.55,"Murad":0.45,"Omen":0.55,"Richter":0.55},"d":2.5},{"n":"Annette","c":"Pháp sư","mg":1,"l":{"mid":["B",3.87,1],"sp":["A",4.05,0]},"g":[49.77,7.24,30.25,"T2"],"p":[12.9,6.2,54.0],"sy":["Allain","Violet","Tulen","Maloch"],"cb":{"Aleister":1.0,"Baldum":0.55,"Butterfly":0.45,"Grakk":0.45,"Lorion":0.45},"d":2.2},{"n":"Aoi","c":"Sát thủ","mg":0,"l":{"jg":["C",2.61,0]},"g":[47.81,1.39,0.22,"T4"],"p":null,"sy":["Điêu Thuyền","Arduin","Annette","Dirak"],"cb":{"Baldum":0.45,"Grakk":0.45,"Kriknak":0.55,"Lumburr":0.45,"Nakroth":0.55,"Omen":0.45,"Zuka":0.55},"d":4.0},{"n":"Arduin","c":"Đấu sĩ","mg":0,"l":{"top":["B",1.85,1],"sp":["B",1.85,0]},"g":null,"p":null,"sy":["Grakk","Lorion","Baldum","Annette"],"cb":{"Allain":0.6,"Amily":0.45,"Arthur":0.45,"Ata":0.45,"Bijan":0.45,"Billow":0.45,"Biron":0.45,"Butterfly":0.45,"Charlotte":0.45,"Chaugnar":0.45,"Edras":0.45,"Florentino":0.45,"Helen":0.45,"Lauriel":0.55,"Lữ Bố":0.55,"Maloch":0.45,"Max":0.45,"Murad":0.45,"Omega":0.45,"Omen":0.45,"Qi":0.45,"Quillen":0.45,"Ryoma":0.45,"Superman":0.45,"Tachi":0.45,"Volkath":0.45,"Zephys":1.0,"Zuka":0.45},"d":3.5},{"n":"Arthur","c":"Đấu sĩ","mg":0,"l":{"top":["B",2.14,0],"sp":["C",2.33,1]},"g":null,"p":null,"sy":["Baldum","Tulen","Tel'Annas","Lumburr"],"cb":{"Allain":0.45,"Butterfly":0.45,"Florentino":0.55,"Lữ Bố":0.55,"Murad":0.45,"Natalya":0.45},"d":2.0},{"n":"Arum","c":"Đỡ đòn","mg":0,"l":{"sp":["D",1.78,0]},"g":null,"p":null,"sy":["Tulen","Natalya","Veres","Maloch"],"cb":{"Evita":0.45,"Gildur":0.55},"d":2.3},{"n":"Astrid","c":"Đấu sĩ","mg":0,"l":{"jg":["S",3.72,0],"top":["C",3.28,1]},"g":[51.27,3.7,0.59,"T3"],"p":[6.5,3.1,57.9],"sy":["Baldum","Gildur","Annette","Maloch"],"cb":{"Allain":0.45,"Butterfly":0.45,"Florentino":0.45,"Lữ Bố":0.55,"Quillen":0.45,"Zephys":0.55},"d":2.3},{"n":"Ata","c":"Đỡ đòn","mg":0,"l":{"top":["A",1.63,0],"sp":["A",2.23,1]},"g":[49.61,1.12,0.12,"T4"],"p":null,"sy":["Tulen","Ilumia","Natalya","Baldum"],"cb":{"Butterfly":0.45,"Grakk":0.45,"Hayate":0.55,"Laville":0.45,"Lữ Bố":0.55,"Maloch":0.55,"Tel'Annas":0.45},"d":2.5},{"n":"Aya","c":"Trợ thủ","mg":1,"l":{"mid":["C",2.46,1],"sp":["C",2.46,0]},"g":[46.61,10.67,70.21,"T0"],"p":[7.6,8.5,52.3],"sy":["Murad","Quillen","Florentino","Nakroth"],"cb":{"Aleister":0.55,"Alice":0.55,"Arduin":0.45,"Arum":0.55,"Baldum":0.45,"Lumburr":0.45,"Maloch":0.45},"d":2.5},{"n":"Azzen'Ka","c":"Pháp sư","mg":1,"l":{"mid":["C",2.3,0]},"g":[51.59,6.65,0.65,"T2"],"p":null,"sy":["Baldum","Maloch","Chaugnar","Ilumia"],"cb":{"Airi":0.45,"Aleister":0.45,"Butterfly":0.45,"Dirak":0.45,"Gildur":0.45,"Goverra":0.45,"Heino":0.55,"Iggy":0.55,"Krizzix":0.45,"Lauriel":0.45,"Liliana":0.45,"Lumburr":0.45,"Murad":0.45,"Nakroth":0.45,"Preyta":0.45,"Raz":0.45,"Rouie":0.45,"The Flash":0.45,"Valhein":0.45,"Yue":0.55,"Zill":0.45},"d":3.0},{"n":"Baldum","c":"Đỡ đòn","mg":0,"l":{"sp":["B",2.6,0]},"g":[50.38,3.9,0.72,"T3"],"p":[5.5,2.9,52.1],"sy":["Violet","Tulen","Tel'Annas","Nakroth"],"cb":{"Bolt Baron":0.45,"Elsu":0.45,"Florentino":0.45,"Gildur":0.55,"Iggy":0.45,"Ignis":0.45,"Ishar":0.45,"Jinna":0.45,"Kahlii":0.45,"Marja":0.45,"Max":0.45,"Richter":0.45,"Superman":0.45,"Thane":0.55,"Thorne":0.45,"Wiro":0.45,"Xeniel":0.45,"Y'bneth":0.45},"d":2.0},{"n":"Bijan","c":"Đấu sĩ","mg":0,"l":{"jg":["C",2.21,1],"top":["C",2.02,0]},"g":[49.89,11.45,4.06,"T2"],"p":null,"sy":["Baldum","Dirak","Grakk","Annette"],"cb":{"Annette":0.55,"Arum":0.55,"Butterfly":0.45,"Murad":0.45,"Quillen":0.45,"Toro":0.55,"Violet":0.45},"d":2.0},{"n":"Billow","c":"Sát thủ","mg":0,"l":{"jg":["S",4.54,0],"top":["C",4.54,1]},"g":[46.84,11.85,3.35,"T2"],"p":[28.2,23.1,51.8],"sy":["Baldum","Grakk","Annette","Arum"],"cb":{"Allain":0.45,"Butterfly":0.45,"Florentino":0.45,"Murad":0.45},"d":3.5},{"n":"Biron","c":"Đấu sĩ","mg":0,"l":{"top":["A",3.27,0]},"g":[49.54,4.98,0.59,"T3"],"p":[13.0,3.4,41.2],"sy":["Baldum","Annette","Arum","Tulen"],"cb":{"Allain":0.45,"Bolt Baron":0.55,"Butterfly":0.45,"Florentino":1.0,"Marja":0.55,"Murad":0.45},"d":2.6},{"n":"Bolt Baron","c":"Đấu sĩ","mg":0,"l":{"jg":["D",2.4,1],"top":["B",2.4,0],"ad":["A",2.0,1]},"g":null,"p":null,"sy":["Baldum","Preyta","Maloch","Annette"],"cb":{"Allain":0.45,"Butterfly":0.45,"Marja":0.55,"Murad":1.0,"Nakroth":1.0},"d":2.6},{"n":"Bonnie","c":"Pháp sư","mg":1,"l":{"mid":["D",1.65,0]},"g":[48.94,3.24,0.52,"T3"],"p":null,"sy":["Baldum","Grakk","Lumburr","Violet"],"cb":{"Butterfly":0.45,"Keera":0.45,"Kriknak":0.55,"Murad":0.45,"Nakroth":0.45,"Zata":0.55,"Zill":0.55},"d":3.0},{"n":"Bright","c":"Sát thủ","mg":0,"l":{"jg":["D",1.56,0]},"g":[47.93,2.35,0.1,"T4"],"p":null,"sy":["Baldum","Arduin","Annette","Grakk"],"cb":{"Keera":1.0,"Laville":0.45,"Liliana":0.45,"Murad":0.55,"Nakroth":0.55,"Tel'Annas":0.45},"d":3.2},{"n":"Butterfly","c":"Sát thủ","mg":0,"l":{"jg":["S",3.51,0]},"g":[53.09,24.4,41.91,"T0"],"p":[4.0,1.7,77.2],"sy":["Tulen","Annette","Tel'Annas","Gildur"],"cb":{"Arum":0.55,"Baldum":0.55},"d":3.8},{"n":"Capheny","c":"Xạ thủ","mg":0,"l":{"ad":["A",3.21,0]},"g":[47.15,4.92,0.2,"T3"],"p":[24.5,7.7,47.0],"sy":["Annette","Arum","Arduin","Alice"],"cb":{"Butterfly":0.45,"Hayate":0.55,"Murad":0.45,"Nakroth":0.45,"Quillen":0.45,"Stuart":0.55},"d":3.8},{"n":"Celica","c":"Xạ thủ","mg":0,"l":{"ad":["D",1.5,0]},"g":null,"p":null,"sy":[],"cb":{"Eland'orr":0.55,"Nakroth":0.55,"Violet":0.55},"d":3.8},{"n":"Charlotte","c":"Đấu sĩ","mg":0,"l":{"top":["C",1.7,0]},"g":null,"p":null,"sy":["Baldum","Annette","Grakk","Lauriel"],"cb":{"Butterfly":0.45,"Florentino":1.0,"Murad":0.45,"Omen":0.55,"Richter":0.55,"Violet":0.45},"d":2.8},{"n":"Chaugnar","c":"Đỡ đòn","mg":0,"l":{"sp":["B",2.24,0]},"g":[51.18,3.89,1.41,"T3"],"p":null,"sy":["Butterfly","Nakroth","Laville","Murad"],"cb":{"Aleister":0.45,"Annette":0.45,"Arum":0.45,"Baldum":0.45,"Bonnie":0.45,"Bright":0.45,"Dyadia":0.45,"Edras":0.45,"Hayate":0.55,"Iggy":0.45,"Ignis":0.45,"Ishar":0.45,"Jinna":0.45,"Kahlii":0.45,"Marja":0.45,"Mganga":0.45,"Slimz":0.45,"Tel'Annas":0.55,"Thorne":0.45,"Yorn":1.0},"d":2.5},{"n":"Cresht","c":"Đỡ đòn","mg":0,"l":{"sp":["A",3.25,0]},"g":[51.74,5.04,0.44,"T3"],"p":[8.6,3.4,57.4],"sy":["Violet","Lauriel","Tulen","Grakk"],"cb":{"Butterfly":0.45,"Fennik":0.55,"Hayate":0.55,"Keera":0.45,"Murad":0.45,"Toro":0.55,"Volkath":0.45},"d":2.2},{"n":"D'Arcy","c":"Pháp sư","mg":1,"l":{"jg":["C",2.68,1],"mid":["A",2.88,0]},"g":[50.8,6.87,17.31,"T2"],"p":null,"sy":["Baldum","Arum","Nakroth","Annette"],"cb":{"Butterfly":0.45,"Eland'orr":0.55,"Fennik":0.55,"Grakk":0.45,"Maloch":0.45,"Murad":1.0},"d":3.0},{"n":"Dextra","c":"Đấu sĩ","mg":0,"l":{"top":["D",1.5,0]},"g":[53.15,0.58,0.1,"T4"],"p":null,"sy":["Sinestrea","Baldum","Annette","Richter"],"cb":{"Aleister":0.55,"Butterfly":0.45,"Hayate":0.55,"Lauriel":0.45,"Maloch":0.45,"Ormarr":0.45},"d":2.3},{"n":"Dirak","c":"Pháp sư","mg":1,"l":{"mid":["C",1.83,0]},"g":null,"p":null,"sy":["Baldum","Grakk","Wonder Woman","Annette"],"cb":{"Butterfly":0.45,"Hayate":0.55,"Heino":0.55,"Keera":0.55,"Lauriel":0.45,"Murad":0.45,"Nakroth":0.45},"d":3.0},{"n":"Dolia","c":"Trợ thủ","mg":1,"l":{"mid":["D",3.77,1],"sp":["S",4.4,0]},"g":[48.77,7.68,55.41,"T1"],"p":[24.3,33.2,46.5],"sy":["Violet","Allain","Laville","Veres"],"cb":{"Aleister":1.0,"Arum":0.55,"Baldum":0.45,"Grakk":0.45,"Maloch":0.55,"Preyta":0.45},"d":2.5},{"n":"Dyadia","c":"Trợ thủ","mg":1,"l":{"mid":["D",2.16,1],"sp":["S",2.55,0]},"g":[53.42,3.46,16.7,"T3"],"p":null,"sy":["Baldum","Grakk","Arduin","Annette"],"cb":{"Murad":0.45,"Nakroth":0.45,"Natalya":0.45,"Quillen":0.45},"d":2.5},{"n":"Edras","c":"Đấu sĩ","mg":0,"l":{"jg":["B",3.65,1],"top":["S",3.83,0],"ad":["A",3.83,1]},"g":[50.58,14.94,11.06,"T1"],"p":[17.2,14.1,48.7],"sy":["Aleister","Baldum","Tel'Annas","Annette"],"cb":{"Aoi":0.55,"Bolt Baron":0.55,"Butterfly":0.45,"Hayate":0.55,"Murad":0.45,"Omen":0.45,"Qi":0.45},"d":2.6},{"n":"Eland'orr","c":"Xạ thủ","mg":0,"l":{"jg":["A",4.3,1],"ad":["S",4.39,0]},"g":[46.63,4.09,0.17,"T3"],"p":[29.4,47.1,51.2],"sy":["Alice","Gildur","Maloch","Annette"],"cb":{"Arum":0.45,"Baldum":0.45,"Fennik":0.55,"Keera":0.55,"Murad":0.45,"Nakroth":0.45,"Ryoma":0.55},"d":3.8},{"n":"Elsu","c":"Xạ thủ","mg":0,"l":{"ad":["A",2.45,0]},"g":[47.85,15.05,22.48,"T1"],"p":[8.4,4.1,36.5],"sy":["Baldum","Annette","Grakk","Aleister"],"cb":{"Butterfly":0.45,"Enzo":0.45,"Flowborn":0.45,"Hayate":0.45,"Helen":0.55,"Iggy":0.55,"Keera":0.45,"Nakroth":0.6,"Paine":0.55,"Quillen":0.6,"Sinestrea":0.45,"Wisp":0.45,"Yue":0.55,"Zata":0.55},"d":4.0},{"n":"Enzo","c":"Sát thủ","mg":0,"l":{"jg":["C",2.92,0]},"g":[49.54,6.24,15.94,"T2"],"p":[16.9,14.0,48.0],"sy":["Annette","Tulen","Arduin","Tel'Annas"],"cb":{"Baldum":0.45,"Butterfly":0.45,"Gildur":0.45,"Keera":0.55,"Marja":0.55,"Murad":0.45,"Nakroth":0.55},"d":4.0},{"n":"Erin","c":"Xạ thủ","mg":0,"l":{"mid":["A",2.72,1],"ad":["B",2.14,0]},"g":null,"p":null,"sy":["Baldum","Annette","Arduin","Alice"],"cb":{"Airi":0.45,"Butterfly":0.45,"Eland'orr":0.55,"Hayate":0.55,"Murad":0.45,"Nakroth":0.45},"d":3.8},{"n":"Errol","c":"Đấu sĩ","mg":0,"l":{"jg":["C",2.16,1],"top":["C",1.97,0]},"g":null,"p":null,"sy":["Annette","Grakk","Baldum","Violet"],"cb":{"Airi":0.45,"Butterfly":0.45,"Florentino":0.55,"Lữ Bố":0.55,"Murad":0.45,"Omen":0.55,"Quillen":0.45},"d":2.7},{"n":"Evita","c":"Pháp sư","mg":1,"l":{"mid":["A",3.05,0]},"g":[53.5,14.0,64.38,"T0"],"p":null,"sy":["Rouie","Grakk","Thane","Baldum"],"cb":{"Keera":0.45,"Kriknak":0.45,"Murad":0.45,"Nakroth":0.45},"d":3.0},{"n":"Fennik","c":"Xạ thủ","mg":0,"l":{"jg":["C",3.06,1],"ad":["A",2.88,0]},"g":null,"p":null,"sy":["Baldum","Annette","Grakk","Maloch"],"cb":{"Arduin":0.45,"Baldum":0.45,"Elsu":0.45,"Erin":0.45,"Murad":0.55,"Quillen":0.45,"Slimz":0.55},"d":3.2},{"n":"Florentino","c":"Đấu sĩ","mg":0,"l":{"top":["S",3.47,0]},"g":[49.12,18.07,28.52,"T0"],"p":[10.7,35.0,45.8],"sy":["Aleister","Baldum","Annette","Grakk"],"cb":{"Aleister":0.55,"Arum":0.55,"Butterfly":0.45,"Lauriel":0.55,"Marja":0.55,"Murad":0.45,"Quillen":0.45},"d":4.3},{"n":"Flowborn","c":"Xạ thủ","mg":1,"l":{"mid":["C",1.88,0],"ad":["S",4.11,0]},"g":[52.39,17.61,27.58,"T0"],"p":[16.9,10.6,45.5],"sy":["Baldum","Arduin","Annette","Aleister"],"cb":{"Butterfly":0.45,"Murad":0.45,"Quillen":0.45,"Violet":0.45},"d":3.6},{"n":"Gildur","c":"Đỡ đòn","mg":0,"l":{"mid":["B",2.93,0]},"g":[47.93,16.54,18.38,"T1"],"p":null,"sy":["Điêu Thuyền","Violet","Ilumia","Arum"],"cb":{"Bolt Baron":0.45,"Bonnie":0.45,"Charlotte":0.45,"Chaugnar":0.55,"Errol":0.45,"Evita":0.45,"Florentino":0.55,"Lauriel":0.45,"Maloch":0.45,"Murad":0.45,"Nakroth":0.45,"Omen":0.45,"Qi":0.45,"Rourke":0.45,"Volkath":0.45,"Wiro":0.45,"Yue":0.55},"d":2.0},{"n":"Goverra","c":"Pháp sư","mg":1,"l":{"mid":["B",2.36,0]},"g":[50.58,6.87,13.66,"T2"],"p":null,"sy":["Baldum","Lauriel","Maloch","Elsu"],"cb":{"Butterfly":0.45,"Keera":0.45,"Nakroth":0.45,"Quillen":0.45},"d":3.0},{"n":"Grakk","c":"Đỡ đòn","mg":0,"l":{"sp":["C",2.15,0]},"g":[47.7,11.47,34.53,"T1"],"p":null,"sy":["Violet","Lauriel","Nakroth","Ilumia"],"cb":{"Arum":0.45,"Baldum":0.45,"Bright":0.45,"Dyadia":0.45,"Edras":0.45,"Enzo":0.55,"Gildur":0.45,"Iggy":0.45,"Ignis":0.45,"Ishar":0.45,"Jinna":0.45,"Kahlii":0.45,"Krixi":0.45,"Marja":0.45,"Max":0.45,"Mganga":0.45,"Richter":0.45,"Skud":0.45,"Superman":0.45,"Toro":0.55,"Xeniel":0.45},"d":2.3},{"n":"Hayate","c":"Xạ thủ","mg":0,"l":{"ad":["S",4.5,0]},"g":[47.95,25.92,11.07,"T0"],"p":[31.0,17.1,51.1],"sy":["Baldum","Annette","Grakk","Lumburr"],"cb":{"Annette":0.55,"Keera":0.45,"Murad":1.0,"Nakroth":0.45,"Richter":0.45,"Stuart":0.55},"d":3.2},{"n":"Heino","c":"Pháp sư","mg":1,"l":{"mid":["B",1.85,0]},"g":null,"p":null,"sy":["Baldum","Grakk","Lauriel","Chaugnar"],"cb":{"Butterfly":0.45,"Elsu":0.55,"Gildur":0.55,"Murad":0.45,"Nakroth":0.45,"Quillen":0.45,"Yue":0.55},"d":3.5},{"n":"Helen","c":"Trợ thủ","mg":1,"l":{"sp":["C",1.66,0]},"g":null,"p":null,"sy":["Tel'Annas","Violet","Tulen","Maloch"],"cb":{"Butterfly":0.45,"Keera":1.0,"Maloch":0.55,"Murad":0.45,"Nakroth":0.45,"Natalya":0.55},"d":2.5},{"n":"Iggy","c":"Pháp sư","mg":1,"l":{"mid":["B",3.09,0]},"g":[48.98,2.67,0.12,"T4"],"p":null,"sy":["Baldum","Annette","Maloch","Capheny"],"cb":{"Allain":0.45,"Butterfly":0.45,"Heino":0.55,"Keera":0.45,"Nakroth":1.0,"Yue":0.55},"d":3.0},{"n":"Ignis","c":"Pháp sư","mg":1,"l":{"mid":["A",3.1,0]},"g":[50.04,4.86,0.46,"T3"],"p":[13.1,1.7,46.9],"sy":["Baldum","Arum","Tel'Annas","Grakk"],"cb":{"Butterfly":0.45,"Iggy":0.55,"Liliana":0.45,"Nakroth":0.45,"Ngộ Không":0.55,"Tulen":0.45,"Yue":0.55,"Zuka":0.55},"d":3.4},{"n":"Ilumia","c":"Pháp sư","mg":1,"l":{"mid":["C",1.9,0]},"g":[49.94,6.5,0.35,"T2"],"p":null,"sy":["Baldum","Arduin","Ormarr","Grakk"],"cb":{"Aleister":0.45,"Alice":0.45,"Annette":0.45,"Aoi":0.45,"Aya":0.45,"Azzen'Ka":0.45,"Bonnie":0.45,"Butterfly":0.6,"D'Arcy":0.45,"Dirak":0.45,"Dolia":0.45,"Dyadia":0.45,"Eland'orr":0.45,"Enzo":0.45,"Errol":0.45,"Fennik":0.45,"Gildur":0.45,"Goverra":0.45,"Heino":0.45,"Ishar":0.45,"Kaine":0.45,"Keera":0.6,"Kriknak":1.0,"Krizzix":0.45,"Lauriel":0.45,"Lorion":0.45,"Lumburr":0.45,"Ming":0.45,"Murad":1.0,"Nakroth":1.0,"Ngộ Không":0.45,"Ormarr":0.45,"Paine":0.45,"Preyta":0.45,"Quillen":0.45,"Raz":0.45,"Rouie":0.45,"Sephera":0.45,"Sinestrea":0.45,"Stuart":0.45,"Taara":0.45,"TeeMee":0.45,"The Flash":0.45,"Thorne":0.45,"Tulen":0.45,"Valhein":0.45,"Veera":0.45,"Yue":0.45,"Zata":0.45,"Zill":0.45,"Zip":0.45},"d":2.5},{"n":"Ishar","c":"Pháp sư","mg":1,"l":{"mid":["D",1.65,0]},"g":null,"p":null,"sy":["Baldum","Grakk","Annette","Arum"],"cb":{"Butterfly":0.45,"Keera":0.45,"Murad":0.55,"Nakroth":1.0,"Quillen":0.55,"Tulen":0.45},"d":3.0},{"n":"Jinna","c":"Pháp sư","mg":1,"l":{"mid":["D",1.54,0]},"g":[46.99,0.72,0.1,"T4"],"p":null,"sy":["Baldum","Arum","Grakk","Aleister"],"cb":{"Butterfly":0.45,"Gildur":0.55,"Hayate":0.55,"Lauriel":0.45,"Murad":0.45,"Nakroth":0.45,"Tulen":0.55},"d":2.3},{"n":"Kahlii","c":"Pháp sư","mg":1,"l":{"mid":["C",1.78,0]},"g":[50.76,4.35,0.23,"T3"],"p":null,"sy":["Baldum","Grakk","Arduin","Annette"],"cb":{"Aleister":0.45,"Alice":0.45,"Annette":0.45,"Aoi":0.45,"Aya":0.45,"Azzen'Ka":0.45,"Bonnie":0.45,"Butterfly":0.6,"D'Arcy":0.45,"Dirak":0.45,"Dolia":0.45,"Dyadia":0.45,"Eland'orr":0.45,"Enzo":0.45,"Errol":0.45,"Fennik":0.45,"Gildur":0.45,"Goverra":0.45,"Heino":0.45,"Ignis":0.45,"Ilumia":0.45,"Kaine":0.45,"Keera":0.6,"Kriknak":0.45,"Krizzix":0.45,"Lauriel":0.45,"Laville":0.45,"Liliana":1.0,"Lindis":0.45,"Lorion":0.45,"Ming":0.45,"Murad":0.6,"Nakroth":0.6,"Natalya":0.45,"Ngộ Không":0.45,"Ormarr":0.45,"Paine":1.0,"Preyta":0.45,"Quillen":0.45,"Raz":0.45,"Rouie":0.45,"Sephera":0.45,"Sinestrea":0.45,"Slimz":0.45,"Stuart":0.45,"Taara":0.45,"TeeMee":0.45,"The Flash":0.45,"Thorne":0.45,"Tulen":0.45,"Valhein":0.45,"Veera":0.45,"Yorn":0.45,"Yue":0.45,"Zata":1.0,"Zill":0.45,"Zip":0.45,"Điêu Thuyền":0.45},"d":3.8},{"n":"Kaine","c":"Sát thủ","mg":0,"l":{"jg":["D",1.78,0],"top":["D",1.88,1]},"g":[48.42,6.67,10.99,"T2"],"p":null,"sy":["Annette","Dirak","Tel'Annas","Grakk"],"cb":{"Alice":0.45,"Arum":0.45,"Baldum":0.45,"Fennik":0.55,"Lindis":0.55,"Quillen":0.45},"d":2.8},{"n":"Keera","c":"Sát thủ","mg":0,"l":{"jg":["B",2.61,0]},"g":[48.64,7.11,0.66,"T2"],"p":[17.0,12.9,39.6],"sy":["Annette","Arduin","Baldum","Krixi"],"cb":{"Aoi":0.55,"Arum":0.45,"Maloch":0.45,"Paine":0.55,"Quillen":0.45},"d":3.8},{"n":"Kil'Groth","c":"Đấu sĩ","mg":0,"l":{"jg":["D",1.59,1],"top":["D",1.69,0]},"g":[46.83,4.39,0.87,"T3"],"p":null,"sy":["Baldum","Annette","Grakk","Taara"],"cb":{"Allain":0.45,"Amily":0.45,"Arduin":0.6,"Arthur":0.45,"Arum":1.0,"Astrid":0.45,"Ata":0.45,"Baldum":0.45,"Bijan":0.45,"Billow":0.45,"Bright":0.45,"Butterfly":0.45,"Chaugnar":0.45,"Cresht":0.45,"Dextra":0.45,"Helen":0.45,"Krixi":0.45,"Lữ Bố":1.0,"Mina":0.45,"Omega":0.45,"Omen":0.55,"Richter":0.45,"Roxie":0.45,"Ryoma":0.45,"Tachi":0.45,"Toro":0.45,"Triệu Vân":0.45,"Veres":0.45,"Violet":0.45,"Wonder Woman":0.45,"Xeniel":0.45,"Y'bneth":0.45,"Yan":0.45,"Yena":0.45,"Zephys":0.45},"d":3.8},{"n":"Kriknak","c":"Sát thủ","mg":0,"l":{"jg":["D",1.66,0]},"g":[48.1,2.15,0.1,"T4"],"p":null,"sy":["Gildur","Annette","Chaugnar","Lorion"],"cb":{"Airi":0.45,"Florentino":0.45,"Maloch":0.45,"Nakroth":1.0,"Zill":0.55},"d":2.5},{"n":"Krixi","c":"Pháp sư","mg":1,"l":{"mid":["C",2.14,0]},"g":[48.52,16.51,0.7,"T1"],"p":null,"sy":["Thane","Arum","Annette","Baldum"],"cb":{"Airi":0.45,"Aleister":0.45,"Alice":0.45,"Allain":0.45,"Annette":0.45,"Aoi":1.0,"Aya":0.45,"Azzen'Ka":0.45,"Butterfly":0.6,"D'Arcy":0.45,"Dolia":0.45,"Eland'orr":0.45,"Errol":0.45,"Fennik":0.45,"Gildur":0.45,"Goverra":0.45,"Heino":0.45,"Ilumia":0.45,"Keera":0.45,"Kriknak":0.45,"Lauriel":0.45,"Liliana":1.0,"Lorion":0.45,"Lumburr":0.45,"Maloch":0.45,"Ming":0.45,"Nakroth":0.45,"Natalya":0.45,"Ngộ Không":0.45,"Preyta":0.45,"Raz":0.45,"Sephera":0.45,"Slimz":0.45,"Stuart":0.45,"Teeri":0.45,"The Flash":0.45,"Tulen":1.0,"Valhein":0.45,"Veera":0.45,"Yue":0.45,"Zata":0.45,"Zill":0.45,"Zip":0.45,"Điêu Thuyền":0.45},"d":2.2},{"n":"Krizzix","c":"Trợ thủ","mg":1,"l":{"sp":["A",2.91,0]},"g":null,"p":null,"sy":["Butterfly","Murad","Violet","Nakroth"],"cb":{"Aleister":0.45,"Arum":0.45,"Elsu":0.55,"Grakk":0.45,"Lindis":0.55,"Lumburr":0.45,"TeeMee":0.55},"d":2.5},{"n":"Lauriel","c":"Pháp sư","mg":1,"l":{"mid":["C",1.75,0]},"g":[48.23,5.27,1.5,"T3"],"p":null,"sy":["Baldum","Grakk","Arum","Annette"],"cb":{"Airi":0.45,"Aleister":1.0,"Baldum":0.55,"Billow":0.55,"Butterfly":0.45,"Keera":0.45,"Kriknak":0.45,"Liliana":0.55,"Nakroth":0.45,"The Flash":0.45,"Tulen":0.55},"d":3.0},{"n":"Laville","c":"Xạ thủ","mg":0,"l":{"ad":["C",1.75,0]},"g":[50.51,4.86,0.12,"T3"],"p":null,"sy":["Baldum","Grakk","Lauriel","Arum"],"cb":{"Annette":0.45,"Aoi":0.55,"Butterfly":0.45,"Capheny":0.45,"Elsu":0.45,"Enzo":0.45,"Erin":0.45,"Flowborn":0.45,"Hayate":0.45,"Liliana":0.55,"Lindis":0.45,"Mina":0.55,"Moren":0.45,"Murad":0.6,"Nakroth":0.45,"Teeri":0.45,"Wisp":0.45},"d":3.0},{"n":"Liliana","c":"Pháp sư","mg":1,"l":{"mid":["A",3.91,0]},"g":[48.37,7.1,0.27,"T2"],"p":null,"sy":["Grakk","Maloch","Richter","Annette"],"cb":{"Arum":0.45,"Ilumia":0.45,"Nakroth":1.0,"Ngộ Không":0.55,"Violet":0.45,"Zuka":0.55},"d":3.3},{"n":"Lindis","c":"Xạ thủ","mg":0,"l":{"jg":["D",1.53,1],"ad":["C",1.63,0]},"g":[47.4,1.51,0.14,"T4"],"p":null,"sy":["Grakk","Annette","Alice","Enzo"],"cb":{"Butterfly":0.45,"Hayate":0.45,"Kriknak":0.55,"Moren":0.45,"Murad":1.0,"Nakroth":1.0,"Quillen":0.45,"Teeri":0.45},"d":3.2},{"n":"Lorion","c":"Pháp sư","mg":1,"l":{"mid":["S",4.21,0]},"g":[51.27,4.41,0.76,"T3"],"p":[27.3,18.2,53.7],"sy":["Baldum","Aleister","Arum","Tulen"],"cb":{"Gildur":0.55,"Keera":0.45,"Murad":0.45,"Natalya":0.45,"Ngộ Không":0.55,"Quillen":0.45,"Zill":0.55},"d":3.8},{"n":"Lumburr","c":"Đỡ đòn","mg":0,"l":{"sp":["C",1.7,0]},"g":[52.05,0.99,0.1,"T4"],"p":null,"sy":["Laville","Tel'Annas","Điêu Thuyền","Violet"],"cb":{"Alice":0.45,"Arum":0.45,"Ata":0.45,"Butterfly":0.45,"Charlotte":0.45,"Chaugnar":0.45,"Dyadia":0.45,"Evita":0.45,"Grakk":0.45,"Iggy":0.45,"Jinna":0.45,"Kahlii":0.45,"Kil'Groth":0.45,"Marja":0.45,"Mganga":0.45,"Murad":0.45,"Omen":0.45,"Skud":0.45,"Superman":0.45,"Wiro":0.45},"d":2.0},{"n":"Lữ Bố","c":"Đấu sĩ","mg":0,"l":{"jg":["D",1.78,1],"top":["C",1.97,0]},"g":[50.11,4.54,0.69,"T3"],"p":null,"sy":["Baldum","Arduin","Annette","Lumburr"],"cb":{"Allain":0.45,"Billow":0.45,"Butterfly":0.45,"Cresht":0.45,"Dextra":0.45,"Florentino":0.55,"Hayate":0.55,"Maloch":0.45,"Mina":0.45,"Murad":0.45,"Omega":0.45,"Quillen":0.45,"Roxie":0.45,"Toro":0.45,"Veres":1.0,"Wonder Woman":0.45,"Yan":0.45},"d":2.0},{"n":"Maloch","c":"Đấu sĩ","mg":0,"l":{"top":["B",3.3,0],"sp":["B",3.3,1]},"g":null,"p":null,"sy":["Annette","Violet","Grakk","Alice"],"cb":{"Biron":0.45,"Bolt Baron":0.45,"Cresht":0.45,"Florentino":1.0,"Lauriel":0.55,"Murad":0.45,"Omen":0.45,"Qi":0.45,"Richter":0.45,"Rourke":0.45,"Ryoma":0.45,"Skud":0.45,"Tachi":0.45,"Toro":0.45,"Triệu Vân":0.45,"Veres":0.55,"Volkath":0.45,"Wiro":0.45,"Wonder Woman":0.45,"Y'bneth":0.45,"Zuka":0.45},"d":2.3},{"n":"Marja","c":"Pháp sư","mg":1,"l":{"top":["S",4.52,0]},"g":[52.84,7.34,8.13,"T2"],"p":[34.8,39.7,52.1],"sy":["Baldum","Grakk","Chaugnar","Ormarr"],"cb":{"Aleister":0.45,"Keera":0.45,"Lữ Bố":0.55,"Maloch":0.55,"Nakroth":0.45,"Richter":0.55,"Tulen":0.45},"d":2.5},{"n":"Max","c":"Đỡ đòn","mg":0,"l":{"top":["C",1.83,0]},"g":[51.32,1.47,0.12,"T4"],"p":null,"sy":["Annette","Lauriel","Grakk","Elsu"],"cb":{"Allain":0.45,"Butterfly":0.45,"Liliana":0.55,"Nakroth":0.45,"Violet":0.45,"Xeniel":0.55},"d":2.0},{"n":"Mganga","c":"Pháp sư","mg":1,"l":{"mid":["B",3.03,0]},"g":[48.12,5.36,0.53,"T3"],"p":[17.0,13.2,48.9],"sy":["Baldum","Grakk","Arum","Annette"],"cb":{"Alice":0.45,"Aya":0.45,"Azzen'Ka":0.45,"Butterfly":0.45,"Dirak":0.45,"Dolia":0.45,"Dyadia":0.45,"Eland'orr":0.45,"Heino":0.45,"Ignis":1.0,"Ishar":0.45,"Kahlii":0.45,"Krixi":0.45,"Krizzix":0.45,"Liliana":0.45,"Lorion":0.45,"Maloch":0.55,"Murad":0.45,"Natalya":0.45,"Quillen":0.45,"Slimz":0.45,"Tulen":0.45,"Veres":0.55},"d":2.8},{"n":"Mina","c":"Đỡ đòn","mg":0,"l":{"top":["A",3.52,1],"sp":["A",3.52,0]},"g":[50.64,8.47,1.01,"T2"],"p":[8.7,12.9,57.9],"sy":["Laville","Tel'Annas","Hayate","Grakk"],"cb":{"Butterfly":0.45,"Florentino":0.55,"Hayate":0.55,"Natalya":0.45,"Quillen":0.45,"Slimz":0.55,"Tulen":0.45},"d":2.0},{"n":"Ming","c":"Trợ thủ","mg":1,"l":{"sp":["D",1.54,0]},"g":null,"p":null,"sy":["Violet","Laville","Nakroth","Tel'Annas"],"cb":{"Aleister":0.45,"Annette":0.45,"Aoi":0.45,"Baldum":0.45,"Dolia":0.55,"Helen":0.55,"Maloch":0.55},"d":2.5},{"n":"Moren","c":"Xạ thủ","mg":0,"l":{"ad":["C",2.14,0]},"g":null,"p":null,"sy":["Baldum","Annette","Grakk","Preyta"],"cb":{"Capheny":0.45,"Elsu":0.55,"Flowborn":0.45,"Murad":1.0,"Nakroth":0.45,"Quillen":0.45,"Veres":0.45,"Zill":0.55},"d":3.2},{"n":"Murad","c":"Sát thủ","mg":0,"l":{"jg":["B",3.22,0],"top":["B",3.22,1],"ad":["B",3.4,1]},"g":null,"p":null,"sy":["Ormarr","Enzo","Lauriel","Tel'Annas"],"cb":{"Alice":0.45,"Annette":0.45,"Baldum":0.45,"Grakk":0.6,"Mina":0.45,"Nakroth":0.55},"d":4.6},{"n":"Nakroth","c":"Sát thủ","mg":0,"l":{"jg":["S",3.43,0]},"g":[48.89,20.31,13.56,"T0"],"p":[12.6,5.7,48.2],"sy":["Baldum","Grakk","Natalya","Annette"],"cb":{"Butterfly":0.45,"Grakk":0.45,"Maloch":0.45},"d":3.3},{"n":"Natalya","c":"Pháp sư","mg":1,"l":{"mid":["C",2.6,0]},"g":[48.91,21.51,6.9,"T0"],"p":null,"sy":["Baldum","Astrid","Annette","Chaugnar"],"cb":{"Aleister":0.45,"Annette":0.45,"Aoi":0.45,"Aya":0.45,"Azzen'Ka":0.45,"Bonnie":0.45,"Butterfly":0.6,"D'Arcy":0.45,"Dirak":0.45,"Dolia":0.45,"Eland'orr":0.45,"Florentino":0.45,"Goverra":0.45,"Heino":0.45,"Kaine":0.45,"Keera":0.45,"Kriknak":0.45,"Lauriel":0.55,"Liliana":1.0,"Ming":0.45,"Murad":1.0,"Nakroth":0.6,"Ormarr":0.45,"Paine":0.45,"Preyta":0.45,"Raz":0.45,"Rouie":0.45,"Sinestrea":0.45,"Taara":0.45,"TeeMee":0.45,"The Flash":0.45,"Thorne":0.45,"Valhein":0.45,"Veera":1.0,"Yue":1.0,"Zata":0.45},"d":3.0},{"n":"Ngộ Không","c":"Sát thủ","mg":0,"l":{"jg":["C",2.64,0],"top":["C",2.45,1]},"g":[48.31,22.19,9.27,"T0"],"p":null,"sy":["Annette","Natalya","Grakk","Baldum"],"cb":{"Alice":0.45,"Elsu":0.55,"Fennik":0.55,"Grakk":0.45,"Kaine":0.55,"Lindis":0.55,"Murad":0.45,"Nakroth":0.45,"Omen":0.45},"d":3.5},{"n":"Omega","c":"Đỡ đòn","mg":0,"l":{"sp":["S",2.04,0]},"g":[54.07,2.55,0.61,"T4"],"p":null,"sy":["Nakroth","Allain","Annette","Murad"],"cb":{"Butterfly":0.45,"Elsu":0.45,"Gildur":0.55,"Laville":0.45,"Toro":0.55,"Violet":0.45,"Zip":0.55},"d":2.0},{"n":"Omen","c":"Đấu sĩ","mg":0,"l":{"top":["B",2.68,0]},"g":[49.01,4.0,0.35,"T3"],"p":[8.7,16.5,57.9],"sy":["Aleister","Annette","Grakk","Dirak"],"cb":{"Butterfly":0.45,"Florentino":0.55,"Lữ Bố":0.55,"Murad":0.45,"Quillen":0.45},"d":2.5},{"n":"Ormarr","c":"Đỡ đòn","mg":0,"l":{"sp":["B",2.03,0]},"g":[49.41,1.66,0.1,"T4"],"p":null,"sy":["Lumburr","Gildur","Tel'Annas","Maloch"],"cb":{"Alice":0.55,"Allain":0.6,"Amily":0.45,"Arduin":0.45,"Arthur":0.45,"Arum":0.45,"Astrid":0.45,"Ata":0.45,"Baldum":1.0,"Bijan":0.45,"Billow":0.45,"Biron":0.45,"Bolt Baron":0.45,"Bright":0.45,"Butterfly":0.45,"Charlotte":0.45,"Cresht":0.45,"Edras":0.45,"Florentino":0.45,"Hayate":0.55,"Helen":0.45,"Iggy":0.45,"Ignis":0.45,"Ishar":0.45,"Kil'Groth":0.45,"Lữ Bố":0.45,"Maloch":0.45,"Marja":0.45,"Max":0.45,"Mganga":0.45,"Murad":0.45,"Nakroth":0.45,"Omega":0.45,"Omen":0.45,"Qi":0.45,"Richter":0.45,"Rourke":0.45,"Roxie":0.45,"Ryoma":0.45,"Skud":0.45,"Superman":0.45,"Tachi":0.45,"Thane":0.45,"Toro":0.45,"Triệu Vân":0.45,"Veres":0.45,"Volkath":0.45,"Wiro":0.45,"Wonder Woman":0.45,"Xeniel":0.45,"Y'bneth":0.45,"Yan":0.45,"Yena":0.45,"Zephys":0.45,"Zuka":0.45},"d":2.5},{"n":"Paine","c":"Sát thủ","mg":0,"l":{"jg":["C",1.84,0]},"g":null,"p":null,"sy":["Natalya","Aleister","Grakk","Ilumia"],"cb":{"Arduin":0.45,"Arum":1.0,"Baldum":0.45,"Gildur":0.55,"Grakk":0.55,"Lindis":0.45},"d":3.5},{"n":"Preyta","c":"Pháp sư","mg":1,"l":{"mid":["B",2.21,0]},"g":[52.56,4.59,1.13,"T3"],"p":null,"sy":["Grakk","Baldum","Ormarr","Annette"],"cb":{"Annette":0.45,"Butterfly":0.45,"Ignis":0.55,"Krizzix":0.45,"Murad":1.0,"Nakroth":0.45,"Quillen":0.45,"Rouie":0.45,"Yue":0.55},"d":3.5},{"n":"Qi","c":"Đấu sĩ","mg":0,"l":{"top":["A",3.46,0]},"g":[49.78,3.62,0.1,"T3"],"p":[27.5,17.4,44.0],"sy":["Baldum","Annette","Violet","Ormarr"],"cb":{"Aleister":0.55,"Baldum":0.55,"Butterfly":0.45,"Florentino":0.45,"Murad":0.45,"TeeMee":0.55,"Veres":0.45},"d":4.2},{"n":"Quillen","c":"Sát thủ","mg":0,"l":{"jg":["D",1.88,0]},"g":[50.08,7.11,1.73,"T2"],"p":null,"sy":["Annette","Lumburr","Gildur","Tel'Annas"],"cb":{"Baldum":0.45,"Kriknak":0.55,"Lauriel":0.45,"Zuka":0.55},"d":4.0},{"n":"Raz","c":"Pháp sư","mg":1,"l":{"mid":["B",2.52,0]},"g":[48.07,16.85,3.06,"T1"],"p":null,"sy":["Baldum","Grakk","Arum","Thane"],"cb":{"Butterfly":0.45,"Jinna":0.45,"Keera":0.45,"Murad":0.55,"Nakroth":0.45,"Tulen":0.55,"Veera":0.55},"d":2.8},{"n":"Richter","c":"Đấu sĩ","mg":0,"l":{"top":["B",3.13,0],"sp":["B",3.13,1]},"g":null,"p":null,"sy":["Baldum","Grakk","Annette","Ormarr"],"cb":{"Butterfly":0.45,"Laville":0.45,"Lữ Bố":0.55,"Murad":0.45,"Omen":0.55,"Tel'Annas":0.45},"d":2.5},{"n":"Rouie","c":"Trợ thủ","mg":1,"l":{"mid":["S",4.26,1],"sp":["S",4.26,0]},"g":null,"p":null,"sy":["Violet","Lauriel","Maloch","Tel'Annas"],"cb":{"Annette":0.55,"Baldum":0.55,"Butterfly":0.45,"Nakroth":0.45,"Quillen":0.45,"Raz":0.55,"Richter":0.45},"d":2.0},{"n":"Rourke","c":"Đấu sĩ","mg":0,"l":{"jg":["C",2.03,1],"top":["D",1.63,0]},"g":[51.95,1.09,0.1,"T4"],"p":null,"sy":["Baldum","Lauriel","Annette","Gildur"],"cb":{"Aleister":0.55,"Allain":0.45,"Butterfly":0.45,"Murad":0.45,"Quillen":0.45,"Zephys":0.55},"d":2.5},{"n":"Roxie","c":"Đấu sĩ","mg":0,"l":{"top":["C",1.85,1],"sp":["D",1.66,0]},"g":[51.77,1.96,0.61,"T4"],"p":null,"sy":["Baldum","Grakk","Ilumia","Annette"],"cb":{"Alice":0.55,"Allain":0.45,"Arum":0.55,"Baldum":0.55,"Butterfly":0.45,"Murad":0.45,"Quillen":0.45},"d":2.3},{"n":"Ryoma","c":"Đấu sĩ","mg":0,"l":{"jg":["B",3.8,1],"top":["B",3.8,0]},"g":[49.88,10.34,1.21,"T2"],"p":[18.6,6.8,50.3],"sy":["Annette","Grakk","Ormarr","Maloch"],"cb":{"Airi":0.55,"Alice":0.45,"Butterfly":0.45,"Murad":1.0,"Quillen":0.45,"Yena":0.55},"d":4.0},{"n":"Sephera","c":"Pháp sư","mg":1,"l":{"mid":["C",1.54,0],"sp":["C",1.54,1]},"g":[50.01,0.99,0.1,"T4"],"p":null,"sy":["Arduin","Maloch","Tel'Annas","Richter"],"cb":{"Aleister":0.55,"Alice":0.55,"Butterfly":0.45,"Murad":0.45,"Nakroth":0.45,"Natalya":0.45,"Yue":0.55},"d":3.0},{"n":"Sinestrea","c":"Sát thủ","mg":0,"l":{"jg":["S",4.24,0]},"g":[50.25,6.65,4.47,"T2"],"p":[18.3,64.0,55.6],"sy":["Grakk","Natalya","Annette","Arum"],"cb":{"Baldum":0.45,"Kriknak":0.45,"Lauriel":0.45,"Maloch":0.45,"Nakroth":0.55,"Ngộ Không":0.55,"Quillen":0.55},"d":3.5},{"n":"Skud","c":"Đấu sĩ","mg":0,"l":{"jg":["D",2.48,1],"top":["B",2.93,0]},"g":[48.54,2.77,0.27,"T4"],"p":[17.8,9.8,54.5],"sy":["Baldum","Tulen","Grakk","Annette"],"cb":{"Allain":0.45,"Amily":0.45,"Arduin":0.45,"Arthur":0.45,"Arum":1.0,"Astrid":0.45,"Ata":0.45,"Bijan":0.45,"Billow":0.45,"Biron":0.45,"Bolt Baron":0.45,"Bright":0.45,"Butterfly":0.45,"Charlotte":0.45,"Cresht":0.45,"Dextra":0.45,"Edras":0.45,"Florentino":1.0,"Helen":0.45,"Jinna":0.45,"Kil'Groth":0.45,"Krixi":0.45,"Lữ Bố":0.45,"Max":0.45,"Mganga":0.45,"Mina":0.45,"Murad":0.45,"Omega":0.45,"Omen":0.45,"Qi":0.45,"Richter":0.45,"Roxie":0.45,"Ryoma":0.45,"Superman":0.45,"Taara":0.45,"Tachi":0.45,"Thane":0.45,"Toro":0.45,"Triệu Vân":0.45,"Veres":1.0,"Volkath":0.45,"Xeniel":0.45,"Y'bneth":0.45,"Yan":0.45,"Yena":0.45,"Zephys":0.45,"Zuka":0.45},"d":2.3},{"n":"Slimz","c":"Xạ thủ","mg":0,"l":{"ad":["C",1.85,0]},"g":[49.47,5.99,0.14,"T2"],"p":null,"sy":["Lumburr","Grakk","Baldum","Annette"],"cb":{"Alice":0.55,"Butterfly":0.45,"Elsu":0.55,"Murad":0.45,"Nakroth":0.45,"Quillen":0.45,"Valhein":0.55},"d":3.5},{"n":"Stuart","c":"Xạ thủ","mg":0,"l":{"ad":["A",3.5,0]},"g":null,"p":null,"sy":["Arum","Lumburr","Gildur","Baldum"],"cb":{"Allain":0.45,"Annette":0.45,"Arduin":0.45,"Erin":0.55,"Keera":0.55,"Paine":0.55,"Quillen":0.45},"d":3.5},{"n":"Superman","c":"Đấu sĩ","mg":0,"l":{"top":["D",1.5,0]},"g":[44.98,0.41,0.38,"T4"],"p":null,"sy":["Annette","Violet","Maloch","Tulen"],"cb":{"Alice":0.55,"Butterfly":0.45,"Kaine":0.55,"Keera":0.45,"Lauriel":0.45,"Quillen":0.45,"Zill":0.55},"d":2.3},{"n":"Taara","c":"Đỡ đòn","mg":0,"l":{"top":["A",3.0,0],"sp":["A",3.17,1]},"g":[49.57,10.58,3.97,"T2"],"p":[21.1,7.1,53.5],"sy":["Tulen","Violet","Maloch","Grakk"],"cb":{"Allain":0.45,"Amily":0.45,"Arduin":0.45,"Arthur":0.45,"Astrid":0.45,"Ata":0.45,"Bijan":0.45,"Billow":0.45,"Biron":0.45,"Bolt Baron":0.45,"Bright":0.45,"Butterfly":0.45,"Charlotte":0.45,"Cresht":0.45,"Dextra":0.45,"Edras":0.45,"Florentino":1.0,"Helen":0.45,"Kil'Groth":0.45,"Lauriel":0.55,"Lữ Bố":0.45,"Maloch":0.45,"Mganga":0.45,"Mina":0.45,"Murad":0.45,"Omega":0.45,"Qi":0.45,"Richter":0.45,"Rourke":0.45,"Roxie":0.45,"Ryoma":0.45,"Tachi":0.45,"Tel'Annas":0.45,"Triệu Vân":0.45,"Veres":1.0,"Volkath":0.45,"Wonder Woman":0.45,"Xeniel":0.45,"Yena":0.45,"Zephys":0.45,"Zuka":0.45},"d":2.2},{"n":"Tachi","c":"Đấu sĩ","mg":0,"l":{"jg":["A",3.7,0]},"g":null,"p":null,"sy":["Baldum","Grakk","Aleister","Annette"],"cb":{"Allain":0.45,"Arum":0.55,"Butterfly":0.45,"Florentino":1.0,"Murad":0.45,"Raz":0.55},"d":3.8},{"n":"Tamyn","c":"Đấu sĩ","mg":0,"l":{"jg":["S",3.59,0],"top":["A",3.5,1]},"g":[54.14,4.19,20.16,"T3"],"p":null,"sy":[],"cb":{},"d":2.6},{"n":"TeeMee","c":"Đỡ đòn","mg":0,"l":{"sp":["A",3.78,0]},"g":[52.25,1.09,0.46,"T4"],"p":[19.8,8.2,50.0],"sy":["Violet","Laville","Nakroth","Florentino"],"cb":{"Aleister":0.45,"Alice":0.55,"Baldum":1.0,"Grakk":0.45,"Hayate":0.55},"d":2.0},{"n":"Teeri","c":"Xạ thủ","mg":0,"l":{"ad":["D",1.63,0]},"g":null,"p":null,"sy":["Annette","Baldum","Gildur","Aleister"],"cb":{"Arduin":0.45,"Murad":1.0,"Nakroth":1.0,"Quillen":0.45,"Stuart":0.55},"d":3.2},{"n":"Tel'Annas","c":"Xạ thủ","mg":0,"l":{"ad":["C",2.21,0]},"g":[51.17,19.67,1.57,"T1"],"p":null,"sy":["Aleister","Baldum","Lumburr","Gildur"],"cb":{"Airi":0.45,"Alice":0.45,"Aoi":1.0,"Butterfly":0.6,"Capheny":0.45,"Dolia":0.45,"Elsu":0.55,"Enzo":0.45,"Erin":0.45,"Errol":0.45,"Fennik":0.45,"Flowborn":0.45,"Gildur":0.45,"Hayate":0.45,"Ilumia":0.45,"Kaine":0.45,"Keera":1.0,"Kriknak":0.45,"Lindis":0.45,"Lorion":0.45,"Lumburr":0.45,"Maloch":0.45,"Moren":0.45,"Murad":1.0,"Nakroth":0.45,"Paine":0.45,"Quillen":0.6,"Sephera":0.45,"Sinestrea":0.45,"Slimz":0.45,"Stuart":1.0,"TeeMee":0.45,"Teeri":0.45,"Veera":0.45,"Yue":0.45,"Zill":0.45,"Zip":0.45},"d":4.0},{"n":"Thane","c":"Đỡ đòn","mg":0,"l":{"sp":["A",3.67,0]},"g":[50.87,4.87,0.29,"T3"],"p":[11.5,1.6,43.6],"sy":["Violet","Tulen","Tel'Annas","Maloch"],"cb":{"Biron":0.45,"Butterfly":0.45,"Enzo":0.55,"Gildur":0.45,"Lauriel":0.45,"Nakroth":0.45,"Rourke":0.45,"Taara":0.45,"Zuka":0.45},"d":1.8},{"n":"The Flash","c":"Sát thủ","mg":1,"l":{"jg":["D",1.5,0],"mid":["D",1.4,1]},"g":[45.62,0.98,0.22,"T4"],"p":null,"sy":["Baldum","Alice","Annette","Grakk"],"cb":{"Allain":0.45,"Keera":0.45,"Lorion":0.45,"Ngộ Không":0.55,"Richter":0.45,"Stuart":0.55,"Zuka":0.55},"d":3.5},{"n":"Thorne","c":"Xạ thủ","mg":0,"l":{"ad":["D",1.66,0]},"g":null,"p":null,"sy":["Annette","Baldum","Alice","Grakk"],"cb":{"Hayate":0.55,"Maloch":0.45,"Murad":0.45,"Nakroth":0.45,"Raz":0.55,"Violet":0.45,"Zill":0.55},"d":3.2},{"n":"Toro","c":"Đỡ đòn","mg":0,"l":{"sp":["A",4.08,0]},"g":[49.36,22.14,6.91,"T0"],"p":[37.3,24.5,48.9],"sy":["Tulen","Lauriel","Tel'Annas","Maloch"],"cb":{"Baldum":0.45,"Butterfly":0.45,"Chaugnar":0.45,"Dextra":0.45,"Enzo":0.55,"Evita":0.45,"Florentino":0.55,"Nakroth":0.45,"Quillen":0.45,"Violet":0.45,"Y'bneth":0.45,"Yan":0.45},"d":2.0},{"n":"Triệu Vân","c":"Đấu sĩ","mg":0,"l":{"jg":["A",2.96,1],"top":["B",2.57,0]},"g":[54.27,30.25,16.47,"T0"],"p":null,"sy":["Baldum","Lumburr","Krixi","Annette"],"cb":{"Amily":0.45,"Arduin":0.6,"Astrid":0.45,"Baldum":0.45,"Bijan":0.45,"Butterfly":0.45,"Dextra":0.45,"Fennik":0.55,"Florentino":0.45,"Grakk":0.45,"Hayate":0.55,"Laville":0.55,"Murad":0.45,"Roxie":0.45,"Thane":0.45,"Toro":0.45,"Veres":0.45,"Yan":0.45,"Yena":0.45,"Zephys":0.45},"d":3.2},{"n":"Tulen","c":"Pháp sư","mg":1,"l":{"jg":["C",2.09,1],"mid":["D",1.9,0]},"g":[48.02,8.36,0.31,"T2"],"p":null,"sy":["Arduin","Richter","Maloch","Annette"],"cb":{"Airi":0.45,"Baldum":0.45,"D'Arcy":0.45,"Keera":0.45,"Kriknak":0.45,"Ming":0.45,"Murad":0.45,"Nakroth":0.55,"Ngộ Không":0.55,"TeeMee":0.45,"Zuka":0.55},"d":2.5},{"n":"Valhein","c":"Xạ thủ","mg":0,"l":{"ad":["A",4.19,0]},"g":[50.51,28.59,4.58,"T0"],"p":[14.7,11.9,44.2],"sy":["Annette","Baldum","Grakk","Alice"],"cb":{"Butterfly":0.45,"Capheny":0.45,"Elsu":1.0,"Erin":0.45,"Flowborn":0.45,"Keera":0.45,"Laville":0.45,"Moren":0.45,"Murad":0.45,"Quillen":0.45,"Stuart":0.55,"Tel'Annas":0.45,"Violet":0.45,"Wisp":0.45},"d":2.5},{"n":"Veera","c":"Pháp sư","mg":1,"l":{"mid":["C",2.13,0]},"g":[48.89,17.03,18.54,"T0"],"p":null,"sy":["Baldum","Grakk","Annette","Aleister"],"cb":{"Aoi":0.55,"Butterfly":0.45,"Mganga":0.45,"Nakroth":1.0,"Ngộ Không":0.55,"Tulen":0.45},"d":2.3},{"n":"Veres","c":"Đấu sĩ","mg":0,"l":{"jg":["C",2.4,1],"top":["C",2.2,0],"sp":["A",2.6,1]},"g":[51.3,14.19,0.72,"T2"],"p":null,"sy":["Baldum","Grakk","Lumburr","Annette"],"cb":{"Airi":0.45,"Butterfly":0.45,"Murad":0.45,"Nakroth":0.45},"d":2.6},{"n":"Violet","c":"Xạ thủ","mg":0,"l":{"ad":["S",4.56,0]},"g":[48.73,22.48,0.66,"T0"],"p":[13.8,4.7,59.5],"sy":["Annette","Grakk","Baldum","Alice"],"cb":{"Alice":0.45,"Butterfly":0.45,"Capheny":0.45,"Enzo":0.45,"Hayate":0.45,"Ilumia":0.45,"Kaine":0.45,"Moren":0.45,"Murad":0.6,"Nakroth":0.45,"Ngộ Không":0.45,"Paine":0.45,"Quillen":0.6,"Sephera":0.45,"Stuart":0.45,"TeeMee":0.45,"Teeri":0.45,"Veera":0.45,"Wisp":0.45},"d":3.8},{"n":"Volkath","c":"Đấu sĩ","mg":0,"l":{"jg":["A",2.73,1],"top":["C",2.37,0]},"g":[51.56,5.25,12.16,"T2"],"p":[8.2,8.3,51.4],"sy":["Baldum","Grakk","Aleister","Lauriel"],"cb":{"Aleister":0.55,"Arum":0.55,"Baldum":0.55,"Butterfly":0.45,"Murad":0.45,"Nakroth":0.45,"Quillen":0.45},"d":2.7},{"n":"Wiro","c":"Đỡ đòn","mg":0,"l":{"top":["C",2.52,1],"sp":["A",3.0,0]},"g":null,"p":null,"sy":["Allain","Tulen","Tel'Annas","Maloch"],"cb":{"Butterfly":0.45,"Lữ Bố":0.55,"Nakroth":0.45,"Omen":1.0,"Thane":0.55,"Violet":0.45},"d":2.0},{"n":"Wisp","c":"Xạ thủ","mg":0,"l":{"ad":["B",2.88,0]},"g":null,"p":null,"sy":["Baldum","Annette","Lumburr","Grakk"],"cb":{"Eland'orr":0.45,"Florentino":0.45,"Kriknak":0.55,"Murad":0.45,"Nakroth":1.0,"Quillen":0.45,"Zill":0.55},"d":3.5},{"n":"Wonder Woman","c":"Đấu sĩ","mg":0,"l":{"jg":["C",1.92,1],"top":["D",1.54,0]},"g":[46.79,0.48,0.1,"T4"],"p":null,"sy":["Baldum","Violet","Ilumia","Grakk"],"cb":{"Aoi":0.55,"Hayate":0.55,"Murad":0.45,"Quillen":0.45,"Veres":0.45},"d":4.0},{"n":"Xeniel","c":"Đỡ đòn","mg":0,"l":{"top":["C",1.85,1],"sp":["C",1.85,0]},"g":[52.15,1.67,0.1,"T4"],"p":null,"sy":["Violet","Laville","Tel'Annas","Maloch"],"cb":{"Iggy":0.45,"Jinna":0.45,"Kahlii":0.45,"Lauriel":1.0,"Maloch":0.55,"Marja":0.45,"Natalya":0.45,"Slimz":1.0,"Thorne":0.45,"Tulen":0.45,"Volkath":0.45,"Wiro":0.45,"Yorn":0.45},"d":2.0},{"n":"Y'bneth","c":"Đỡ đòn","mg":0,"l":{"sp":["S",4.61,0]},"g":[52.18,6.47,10.64,"T2"],"p":[30.0,25.0,51.7],"sy":["Tel'Annas","Tulen","Violet","Lauriel"],"cb":{"Butterfly":0.45,"Enzo":0.55,"Keera":0.45,"Lữ Bố":0.55,"Murad":0.45,"Omen":0.55,"Richter":0.45},"d":3.4},{"n":"Yan","c":"Đấu sĩ","mg":0,"l":{"jg":["B",2.26,1],"top":["B",2.26,0]},"g":[46.49,1.33,0.1,"T4"],"p":null,"sy":["Baldum","Annette","Grakk","Preyta"],"cb":{"Allain":0.45,"Butterfly":0.45,"Quillen":0.45,"Veres":0.45},"d":2.6},{"n":"Yena","c":"Đấu sĩ","mg":0,"l":{"top":["A",2.79,0]},"g":[48.88,4.68,0.39,"T3"],"p":[18.1,2.6,51.6],"sy":["Baldum","Grakk","Annette","Lumburr"],"cb":{"Allain":0.45,"Butterfly":0.45,"Florentino":1.0,"Veres":0.45},"d":4.0},{"n":"Yorn","c":"Xạ thủ","mg":0,"l":{"ad":["B",2.0,0]},"g":[50.52,11.55,0.55,"T2"],"p":null,"sy":["Arum","Grakk","Annette","Baldum"],"cb":{"Aleister":0.55,"Butterfly":0.45,"Capheny":0.45,"Elsu":0.45,"Erin":0.45,"Flowborn":0.45,"Grakk":0.55,"Hayate":0.45,"Keera":0.45,"Laville":0.45,"Lindis":0.45,"Moren":0.45,"Murad":0.6,"Nakroth":0.45,"Ngộ Không":0.45,"Paine":0.45,"Quillen":0.45,"Stuart":0.45,"Teeri":0.45,"Violet":0.45,"Wisp":0.45,"Zill":0.45,"Zip":0.45},"d":4.0},{"n":"Yue","c":"Pháp sư","mg":1,"l":{"mid":["B",3.11,0]},"g":null,"p":null,"sy":["Baldum","Volkath","Grakk","Alice"],"cb":{"Butterfly":0.45,"Jinna":0.45,"Lorion":0.45,"Murad":0.55,"Nakroth":0.55,"Ngộ Không":0.55,"Quillen":0.45},"d":3.0},{"n":"Zata","c":"Pháp sư","mg":1,"l":{"mid":["A",4.46,0]},"g":[52.41,10.85,57.58,"T0"],"p":[25.8,38.8,51.3],"sy":["Baldum","Arum","Volkath","Tel'Annas"],"cb":{"Alice":0.45,"Gildur":0.45,"Lauriel":0.45,"Nakroth":1.0,"Veera":0.55},"d":3.5},{"n":"Zephys","c":"Đấu sĩ","mg":0,"l":{"jg":["A",3.52,0],"top":["B",3.52,1]},"g":[47.91,6.75,0.15,"T2"],"p":[23.1,12.0,47.5],"sy":["Baldum","Annette","Richter","Enzo"],"cb":{"Aleister":0.55,"Allain":0.45,"Baldum":0.55,"Butterfly":0.45,"Florentino":0.45,"Grakk":0.45,"Quillen":0.45,"TeeMee":0.55},"d":2.6},{"n":"Zill","c":"Sát thủ","mg":1,"l":{"jg":["C",1.95,0],"mid":["D",1.75,1]},"g":[49.41,4.64,0.17,"T3"],"p":null,"sy":["Annette","Tulen","Gildur","Natalya"],"cb":{"Airi":0.45,"Fennik":0.55,"Hayate":0.55,"Lauriel":0.45,"Maloch":0.45,"Nakroth":1.0,"Ryoma":0.55,"Violet":0.45,"Điêu Thuyền":0.45},"d":3.5},{"n":"Zip","c":"Trợ thủ","mg":1,"l":{"sp":["C",1.85,0]},"g":[50.57,2.06,5.11,"T4"],"p":null,"sy":["Violet","Ilumia","Murad","Natalya"],"cb":{"Arduin":0.45,"Arum":0.55,"Baldum":0.45,"Dirak":0.55,"Grakk":0.45,"Maloch":0.45,"TeeMee":0.55},"d":2.2},{"n":"Zuka","c":"Đấu sĩ","mg":0,"l":{"jg":["C",2.65,1],"top":["C",2.65,0]},"g":[47.65,10.94,0.27,"T2"],"p":[6.5,0.3,59.7],"sy":["Baldum","Annette","Grakk","Krixi"],"cb":{"Allain":0.45,"Astrid":0.45,"Baldum":0.45,"Butterfly":0.45,"Florentino":0.6,"Helen":0.45,"Lữ Bố":0.55,"Mina":0.45,"Richter":0.45,"Wonder Woman":1.0,"Zephys":0.55},"d":2.0},{"n":"Điêu Thuyền","c":"Pháp sư","mg":1,"l":{"mid":["D",1.88,0]},"g":[49.4,6.66,0.52,"T2"],"p":null,"sy":["Thane","Baldum","Grakk","Aleister"],"cb":{"Airi":0.45,"Aleister":0.45,"Annette":0.45,"Aoi":0.45,"Aya":0.45,"Azzen'Ka":0.45,"Bonnie":0.45,"Butterfly":0.45,"Chaugnar":0.55,"D'Arcy":0.45,"Dirak":0.45,"Errol":0.45,"Evita":0.45,"Florentino":0.55,"Gildur":0.45,"Goverra":0.45,"Heino":0.45,"Keera":0.55,"Krizzix":0.45,"Lauriel":0.6,"Liliana":0.45,"Lorion":0.45,"Lumburr":0.45,"Ming":0.45,"Murad":0.45,"Nakroth":0.6,"Ngộ Không":0.45,"Quillen":0.45,"Raz":0.45,"Rouie":0.45,"Sephera":0.45,"Sinestrea":0.45,"Taara":0.45,"Tulen":0.45,"Valhein":0.45,"Yue":0.45,"Zata":0.45,"Zip":0.45},"d":3.0}],"lanes":{"top":"Tà Thần","jg":"Rừng","mid":"Giữa","ad":"Rồng","sp":"Trợ thủ"}};
+/* ---------- engine: pure functions, no DOM ---------- */
+const LANES=['top','jg','mid','ad','sp'];
+const LN={top:'Tà Thần',jg:'Rừng',mid:'Giữa',ad:'Rồng',sp:'Trợ thủ'};
+const LNX={top:'Tà Thần (trên)',jg:'Rừng',mid:'Giữa',ad:'Rồng (dưới)',sp:'Trợ thủ (dưới)'};
+const RANKS=[
+  {name:'Đồng – Tinh Anh',tag:'Ưu tiên dễ chơi, ít sai, hợp số đông',a:.75,w:{m:.30,c:.20,s:.08,e:.32,f:.10},maxD:3.99},
+  {name:'Tinh Anh – Cao Thủ',tag:'Cân bằng meta, khắc chế và dễ chơi',a:.60,w:{m:.35,c:.25,s:.10,e:.20,f:.10},maxD:4.49},
+  {name:'Đại Cao Thủ – Chiến Tướng 6x',tag:'Ưu tiên khắc chế và đội hình',a:.45,w:{m:.35,c:.30,s:.12,e:.10,f:.13},maxD:9},
+  {name:'Chiến Tướng 6x – Chiến Thần',tag:'Khắc chế, phối hợp, meta giải đấu',a:.30,w:{m:.30,c:.35,s:.15,e:.05,f:.15},maxD:9}
+];
+const TSCORE={S:4.5,A:3.5,B:2.5,C:1.8,D:1.0};
+const DEFD={'Đỡ đòn':2.0,'Trợ thủ':2.5,'Đấu sĩ':2.6,'Pháp sư':3.0,'Xạ thủ':3.2,'Sát thủ':3.5};
+const CLS=['Đấu sĩ','Pháp sư','Sát thủ','Xạ thủ','Đỡ đòn','Trợ thủ'];
+// generic class matchups (weak prior, only used when no sourced pair exists)
+const CPRIOR={'Sát thủ>Xạ thủ':.15,'Sát thủ>Pháp sư':.15,'Đỡ đòn>Sát thủ':.10,'Xạ thủ>Đỡ đòn':.08,'Pháp sư>Đỡ đòn':.08};
+const TIP={'Sát thủ':'đừng đi lẻ, giữ chiêu thoát thân, đứng gần đồng đội','Pháp sư':'giữ khoảng cách, tránh bị khống chế, đừng dồn hết chiêu khi họ còn chiêu cứu','Xạ thủ':'đừng đứng trong tầm bắn, chỉ vào giao tranh khi họ hết hồi chiêu','Đấu sĩ':'đừng đánh tay đôi sớm, giao tranh theo nhóm','Đỡ đòn':'khó giết, đừng phí chiêu, đánh mục tiêu khác trước','Trợ thủ':'để ý khống chế và bảo kê của họ, nhắm mục tiêu họ không che'};
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'d').toLowerCase();
+
+function tierNum(t){const m=/T(\d)/.exec(t||'');return m?+m[1]:null}
+function mass(h){            // 0..100 from Garena all-rank numbers, null when Garena has no figures
+  if(h._m!==undefined) return h._m;
+  const g=h.g; let r=null;
+  if(g){
+    const parts=[];
+    if(g[0]!=null) parts.push([.55,clamp((g[0]-46)/7,0,1)]);
+    const tn=tierNum(g[3]); if(tn!=null) parts.push([.30,(4-tn)/4]);
+    if(g[1]!=null) parts.push([.15,clamp(((g[1]||0)+.5*(g[2]||0))/20,0,1)]);
+    if(parts.length){const ws=parts.reduce((a,x)=>a+x[0],0);r=100*parts.reduce((a,x)=>a+x[0]*x[1],0)/ws}
+  }
+  h._m=r;return r;
+}
+function laneScore(h,l){const x=h.l[l];return x?x[1]*20:0}
+function bestLane(h){let b=null,s=-1;for(const l of LANES){const x=h.l[l];if(x&&x[1]>s){s=x[1];b=l}}return b}
+function meta(h,l,ri){
+  const ps=laneScore(h,l),ms=mass(h),sp=h.l[l]&&h.l[l][2]===1?5:0;   // side lane: small penalty
+  if(ms==null) return ps-sp;
+  const a=RANKS[ri].a;return a*ms+(1-a)*ps-sp;
+}
+function pop(h,l){const g=h.g;return g&&g[1]!=null?clamp(((g[1]||0)+.5*(g[2]||0))/20,0,1)*100:laneScore(h,l)*.6}
+function cw(h,e){          // >0: h counters e ; <0: e counters h  (sourced pairs first, weak class prior otherwise)
+  const a=(e.cb&&e.cb[h.n])||0, b=(h.cb&&h.cb[e.n])||0;
+  if(a||b) return a-b;
+  const k1=h.c+'>'+e.c,k2=e.c+'>'+h.c;
+  return CPRIOR[k1]||-(CPRIOR[k2]||0)||0;
+}
+function pairEvidence(h,e){return {w:((e.cb&&e.cb[h.n])||0)-((h.cb&&h.cb[e.n])||0)}}
+
+/* st = {rank:0..3, lane, banMe:[], banEn:[], me:{lane:name}, en:{lane:name}} ; H = Map name->hero */
+function usedSet(st,exceptLane){
+  const u=new Map();
+  for(const n of st.banMe) if(n) u.set(n,'đã bị cấm');
+  for(const n of st.banEn) if(n) u.set(n,'đã bị cấm');
+  for(const l of LANES){
+    if(st.me[l]&&l!==exceptLane) u.set(st.me[l],'đồng đội đã chọn');
+    if(st.en[l]) u.set(st.en[l],'địch đã chọn');
+  }
+  return u;
+}
+function team(st,H,side,exceptLane){
+  const out=[];
+  for(const l of LANES){const n=st[side][l];if(n&&l!==exceptLane&&H.get(n)) out.push({l,h:H.get(n)})}
+  return out;
+}
+function fitAdj(h,A){
+  let front=0,mag=0;
+  for(const {h:a} of A){
+    front+= a.c==='Đỡ đòn'?1:a.c==='Đấu sĩ'?.6:0;
+    if(a.mg&&a.c!=='Đỡ đòn') mag++;
+  }
+  const sat=A.filter(x=>x.h.c==='Sát thủ').length;
+  let adj=0,why=null,bad=null;
+  const isFront=h.c==='Đỡ đòn'||h.c==='Đấu sĩ';
+  if(isFront){ if(front<.9&&A.length>=2){adj+=18;why='đội đang thiếu đỡ đòn'} else if(front>=2.2){adj-=12;bad='đội đã dư đỡ đòn'} }
+  if(h.mg&&h.c!=='Đỡ đòn'){ if(mag===0&&A.length>=2){adj+=16;why=why||'đội đang thiếu sát thương phép'} else if(mag>=3){adj-=14;bad='đội đã dư sát thương phép'} else if(mag>=2){adj-=6} }
+  if(!h.mg&&A.length>=3&&mag>=3&&['Xạ thủ','Sát thủ','Đấu sĩ'].includes(h.c)){adj+=10;why=why||'đội nghiêng phép, cần thêm vật lý'}
+  if(h.c==='Sát thủ'&&sat>=2){adj-=10;bad=bad||'đội đã có 2 sát thủ'}
+  return {v:clamp(55+adj,0,100),why,bad};
+}
+function oppWeight(eLane,myLane){return eLane===myLane?1:eLane==='jg'?.8:.6}
+
+function suggest(st,H,opt){
+  opt=opt||{};
+  const ri=st.rank,R=RANKS[ri],L=st.lane;
+  const used=usedSet(st,L);
+  const A=team(st,H,'me',L), E=team(st,H,'en');
+  const lock=st.me[L]||null;
+  const wAct={m:R.w.m,e:R.w.e,c:E.length?R.w.c:0,s:A.length?R.w.s:0,f:A.length?R.w.f:0};
+  const wsum=Object.values(wAct).reduce((a,b)=>a+b,0);
+  const list=[],rej=[];
+  for(const h of H.values()){
+    const li=h.l[L]; if(!li) continue;         // hero does not play this lane at all
+    const mt=meta(h,L,ri);
+    const u=used.get(h.n); if(u){rej.push({h,mt,why:u==='đã bị cấm'?'đã bị cấm':u});continue}
+    if(li[0]==='D'){rej.push({h,mt,why:'quá yếu ở đường này (tier D)'});continue}
+    if(h.d>R.maxD){rej.push({h,mt,why:'khó chơi, dễ sai ở mức rank này'});continue}
+    // counters
+    let cs=0;const cPos=[],cNeg=[];
+    for(const {l,h:e} of E){
+      const v=cw(h,e),wg=oppWeight(l,L);cs+=wg*v;
+      const ev=pairEvidence(h,e).w;
+      if(ev>=.4&&v>0) cPos.push({e,w:ev,l});
+      if(ev<=-.4) cNeg.push({e,w:-ev,l});
+    }
+    const hard=cNeg.find(x=>x.l===L&&x.w>=.9);
+    if(hard){rej.push({h,mt,why:'bị '+hard.e.n+' đối đầu đường khắc chế (2 nguồn)'});continue}
+    const cposMax=cPos.reduce((a,x)=>Math.max(a,x.w),0);
+    if(li[0]==='C'&&mt<55&&cposMax<.45){rej.push({h,mt,why:'meta yếu ở đường này (tier C), không có lợi thế khắc chế'});continue}
+    // components
+    const comp={m:mt,e:(5-h.d)/4*100,c:clamp(50+30*cs,0,100)};
+    let ss=0,sAlly=null,sBest=0;
+    for(const {h:a} of A){const v=(a.sy.includes(h.n)?.5:0)+(h.sy.includes(a.n)?.5:0);ss+=v;if(v>sBest){sBest=v;sAlly=a}}
+    comp.s=clamp(40+30*ss,0,100);
+    const fa=fitAdj(h,A);comp.f=fa.v;
+    let score=0;for(const k of 'mcsef') score+=wAct[k]*(comp[k]||0);score/=wsum;
+    list.push({h,score,comp,mt,li,cPos:cPos.sort((a,b)=>b.w-a.w),cNeg:cNeg.sort((a,b)=>b.w-a.w),sAlly:sBest>=.5?sAlly:null,sBest,fa});
+  }
+  list.sort((a,b)=>b.score-a.score||a.h.n.localeCompare(b.h.n,'vi'));
+  rej.sort((a,b)=>b.mt-a.mt);
+  const top=list.slice(0,5).map(x=>{x.parts=reasons(x,st,R,E);return x});
+  return {top,rej:rej.slice(0,6),pool:list.length,E:E.length,A:A.length,lock,wAct};
+}
+function pct(x){return String(Math.round(x*10)/10).replace('.',',')}
+function reasons(x,st,R,E){
+  const h=x.h,g=h.g,P={};
+  if(x.cPos.length){
+    const t=x.cPos.slice(0,2);
+    P.c='khắc chế '+t.map(z=>z.e.n+(z.w>=.99?' (2 nguồn)':' (1 nguồn)')).join(', ');
+  }
+  if(g&&(g[3]==='T0'||g[3]==='T1')) P.m='Garena '+g[3]+', thắng '+pct(g[0])+'%';
+  else if(x.li[0]==='S'||x.li[0]==='A') P.m='tier '+x.li[0]+' đường '+LN[st.lane];
+  else if(g&&g[0]>=50) P.m='tỉ lệ thắng '+pct(g[0])+'%';
+  else P.m='ổn định ở đường '+LN[st.lane];
+  if(x.sAlly) P.s='hợp '+x.sAlly.n;
+  if(h.d<=2.5) P.e='dễ chơi, ít sai';
+  if(x.fa.why) P.f=x.fa.why.replace('đội đang thiếu','bù thiếu').replace('đội nghiêng phép, cần thêm vật lý','cân bằng sát thương');
+  const order=st.rank<=0?['m','e','c','f','s']:st.rank===1?['m','c','e','f','s']:['c','s','f','m','e'];
+  const out=[];for(const k of order) if(P[k]&&out.length<3) out.push(P[k]);
+  const n0=x.cNeg[0],warn=n0?('cẩn thận '+n0.e.n+(n0.w>=.99?' (2 nguồn)':' (1 nguồn)')+' khắc chế: '+TIP[n0.e.c]):(x.fa.bad?x.fa.bad:null);
+  return {why:out,warn};
+}
+
+function enemyPredict(st,H){
+  const ri=st.rank;
+  const picksOnly=new Map();
+  for(const l of LANES){if(st.me[l])picksOnly.set(st.me[l],1);if(st.en[l])picksOnly.set(st.en[l],1)}
+  const used=usedSet(st);
+  const allies=team(st,H,'me');
+  const res=[],shown=new Set();
+  for(const L of LANES){
+    const lockedName=st.en[L]||null;
+    const rank=(blocked)=>{
+      const arr=[];
+      for(const h of H.values()){
+        const li=h.l[L];if(!li||li[0]==='D') continue;
+        if(blocked.has(h.n)) continue;
+        if(li[0]==='C'&&!(h.l[L][2]===0)) continue;     // C tier only if this is its main lane
+        const mt=meta(h,L,ri),pp=pop(h,L);
+        let sc,c=0;
+        if(allies.length){
+          for(const {l,h:a} of allies) c+=cw(h,a)*(l===L?1:.6);
+          sc=.50*mt+.28*pp+.22*clamp(50+30*c,0,100);
+        } else sc=.62*mt+.38*pp;
+        arr.push({h,sc,mt,c});
+      }
+      return arr.sort((a,b)=>b.sc-a.sc||a.h.n.localeCompare(b.h.n,'vi'));
+    };
+    if(lockedName){res.push({L,locked:lockedName,top:[],lost:[]});continue}
+    const bl=new Map(used);for(const n of shown)bl.set(n,1);
+    const real=rank(bl).slice(0,3);for(const r of real)shown.add(r.h.n);
+    const free=rank(picksOnly).slice(0,3);
+    const lost=[];
+    for(const f of free){ if(used.has(f.h.n)&&used.get(f.h.n)==='đã bị cấm'){
+      const rep=real.find(r=>!free.some(z=>z.h===r.h))||real[0];
+      lost.push({ban:f.h,to:rep&&rep.h});
+    }}
+    res.push({L,locked:null,top:real,lost});
+  }
+  return res;
+}
+
+function banSuggest(st,H){
+  const ri=st.rank,used=usedSet(st);
+  const arr=[];
+  for(const h of H.values()){
+    if(used.has(h.n)) continue;
+    const bl=bestLane(h),g=h.g;
+    const mt=meta(h,bl,ri);
+    const bn=g&&g[2]!=null?clamp(g[2]/30,0,1)*100:mt*.5;
+    const mine=h.l[st.lane]&&h.l[st.lane][0]!=='D'&&h.l[st.lane][0]!=='C'?100:0;
+    arr.push({h,bl,sc:.55*mt+.30*bn+.15*mine,mt,g});
+  }
+  arr.sort((a,b)=>b.sc-a.sc||a.h.n.localeCompare(b.h.n,'vi'));
+  return arr.slice(0,5).map(x=>{
+    const g=x.g;let why;
+    if(g&&g[2]!=null) why='Garena '+(g[3]||'')+' · cấm '+pct(g[2])+'% · thắng '+pct(g[0])+'%';
+    else why='tier '+x.h.l[x.bl][0]+' đường '+LN[x.bl];
+    return {h:x.h,why:why.replace('Garena  ','Garena '),lane:x.bl};
+  });
+}
+
+/* ---------- ui ---------- */
+const KEY='lq-draft-v2';
+const HUE={'Đấu sĩ':28,'Pháp sư':265,'Sát thủ':355,'Xạ thủ':150,'Đỡ đòn':212,'Trợ thủ':185};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ORD=[0,1,1,0,0,1,1,0,0,1]; // 1-2-2-2-2-1: 0 = đội đi trước
+const MYS=f=>ORD.map((s,i)=>((s===0)===(f==='me'))?i+1:0).filter(Boolean);
+const blank=()=>({rank:1,lane:'mid',first:'me',pos:1,banMe:[null,null,null,null,null],banEn:[null,null,null,null,null],me:{},enP:[null,null,null,null,null],custom:[]});
+function enMap(){const m={};for(const x of S.enP)if(x)m[x.l]=x.n;return m}
+function guess(n,skip){const tk=new Set(S.enP.filter((y,j)=>y&&j!==skip).map(y=>y.l)),h=H.get(n);return LANES.filter(l=>!tk.has(l)).sort((a,b)=>(h&&h.l[b]?h.l[b][1]:-1)-(h&&h.l[a]?h.l[a][1]:-1))[0]}
+function turnInfo(){
+  const n=Object.keys(S.me).length+S.enP.filter(Boolean).length+1;
+  if(n>10) return 'Đã đủ 10 tướng';
+  const mine=(ORD[n-1]===0)===(S.first==='me'),d=S.pos-n;
+  return 'Lượt '+n+'/10 · '+(mine?'đội bạn':'địch')+' chọn · '+(d===0?'ĐẾN LƯỢT BẠN':d>0?'còn '+d+' lượt nữa tới bạn':'đã qua lượt của bạn');
+}
+let S=blank(),H=new Map(),pk=null,armed=false;
+function load(){
+  try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&typeof j==='object'){
+    const b=blank();
+    S={rank:[0,1,2,3].includes(j.rank)?j.rank:b.rank,lane:LANES.includes(j.lane)?j.lane:b.lane,
+       banMe:fix5(j.banMe),banEn:fix5(j.banEn),me:obj(j.me),first:j.first==='en'?'en':'me',pos:+j.pos||1,enP:fixE(j.enP),custom:Array.isArray(j.custom)?j.custom.filter(okCustom):[]};
+  }}catch(e){}
+  rebuild();
+  // drop names that no longer exist
+  for(const k of ['banMe','banEn']) S[k]=S[k].map(n=>n&&H.has(n)?n:null);
+  for(const l of LANES) if(S.me[l]&&!H.has(S.me[l])) delete S.me[l];
+  S.enP=S.enP.map(x=>x&&H.has(x.n)?x:null);if(!MYS(S.first).includes(S.pos))S.pos=MYS(S.first)[0];
+}
+function fix5(a){const r=[null,null,null,null,null];if(Array.isArray(a))for(let i=0;i<5;i++)r[i]=typeof a[i]==='string'?a[i]:null;return r}
+function fixE(a){const r=[null,null,null,null,null];if(Array.isArray(a))for(let i=0;i<5;i++){const x=a[i];if(x&&typeof x.n==='string'&&LANES.includes(x.l))r[i]={n:x.n,l:x.l}}return r}
+function obj(o){const r={};if(o&&typeof o==='object')for(const l of LANES)if(typeof o[l]==='string')r[l]=o[l];return r}
+function okCustom(c){return c&&typeof c.n==='string'&&CLS.includes(c.c)&&c.l&&typeof c.l==='object'}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function rebuild(){H=new Map(DATA.heroes.map(h=>[h.n,h]));for(const c of S.custom) if(!H.has(c.n)) H.set(c.n,c)}
+const hue=h=>HUE[h.c]||200;
+const av=(h,sm)=>'<span class="av'+(sm?' sm':'')+'" style="--h:'+hue(h)+'">'+esc(h.n.trim().charAt(0).toUpperCase())+'</span>';
+const $=s=>document.querySelector(s);
+
+function slot(kind,name,attrs,extra){
+  const h=name&&H.get(name);
+  return '<button class="slot '+kind+(h?' full':'')+(extra||'')+'" '+attrs+'>'+(h?av(h)+'<span class="nm">'+esc(h.n)+'</span>':'<span class="plus">+</span>')+'</button>';
+}
+function stateForEngine(){return {rank:S.rank,lane:S.lane,banMe:S.banMe,banEn:S.banEn,me:S.me,en:enMap()}}
+
+function counterCard(st){
+  const L=S.lane,used=usedSet(st,L);
+  const ens=S.enP.filter(Boolean).map(x=>({h:H.get(x.n),l:x.l})).filter(x=>x.h).sort((a,b)=>(b.l===L)-(a.l===L)||(b.l==='jg')-(a.l==='jg'));
+  let h='<section class="card"><h2>Khắc chế cho đường '+LN[L]+'</h2><p class="sub">Tướng chơi được đường này và khắc chế từng tướng địch, không xét meta. "2 nguồn" là chắc nhất.</p>';
+  if(!ens.length) return h+'<div class="empty">Địch chưa chọn tướng nào. Nhập tướng địch ở mục Lượt chọn để thấy tướng khắc chế.</div></section>';
+  for(const {h:e,l} of ens){
+    const cs=[...H.values()].filter(x=>x.l[L]&&!used.has(x.n)&&(e.cb[x.n]||0)>0).sort((a,b)=>e.cb[b.n]-e.cb[a.n]||b.l[L][1]-a.l[L][1]).slice(0,5);
+    h+='<div class="pred"><div class="ph">'+esc(e.n)+'<span>'+(l===L?'cùng đường':'địch đường '+LN[l])+'</span></div>';
+    h+=cs.length?'<div class="row">'+cs.map(x=>'<span class="chip"><b>'+esc(x.n)+'</b><small>'+(e.cb[x.n]>=.99?'2 nguồn':'1 nguồn')+' · tier '+x.l[L][0]+'</small></span>').join('')+'</div>':'<div class="loss">Chưa có tướng nào khắc chế rõ ở đường này (hoặc đã bị cấm/chọn).</div>';
+    h+='</div>';
+  }
+  return h+'</section>';
+}
+function careCard(st){
+  const L=S.lane,mine=S.me[L]&&H.get(S.me[L]);
+  let h='<section class="card"><h2>Cẩn thận khi chọn</h2>';
+  if(!mine) return h+'<p class="sub">Chọn tướng của bạn (ô vàng ở Lượt chọn, hoặc nút Chọn con này) để xem tướng địch nào khắc chế và cần cẩn thận gì.</p></section>';
+  const bad=S.enP.filter(Boolean).map(x=>({e:H.get(x.n),l:x.l})).filter(x=>x.e&&(mine.cb[x.e.n]||0)>0).sort((a,b)=>mine.cb[b.e.n]-mine.cb[a.e.n]);
+  h+='<p class="sub">Bạn đang chọn <b>'+esc(mine.n)+'</b>. Lời khuyên là gợi ý chung theo nhóm tướng, không phải số liệu.</p>';
+  if(!bad.length) return h+'<div class="empty">Chưa có tướng địch nào khắc chế '+esc(mine.n)+'.</div></section>';
+  for(const {e,l} of bad) h+='<div class="pred"><div class="ph">'+esc(e.n)+'<span>'+(mine.cb[e.n]>=.99?'2 nguồn':'1 nguồn')+' · '+(l===L?'cùng đường':'đường '+LN[l])+'</span></div><p class="warn">⚠ '+esc(e.n)+' khắc chế '+esc(mine.n)+': '+TIP[e.c]+(l===L?'. Đừng tranh lính hay đánh sớm với họ, nhờ rừng hỗ trợ.':'.')+'</p></div>';
+  return h+'</section>';
+}
+function view(){
+  const st=stateForEngine(),R=RANKS[S.rank],nowN=Object.keys(S.me).length+S.enP.filter(Boolean).length+1;
+  const nBans=S.banMe.filter(Boolean).length+S.banEn.filter(Boolean).length;
+  let h='';
+  h+='<header class="top"><div class="sp"><h1>Cấm – Chọn Liên Quân</h1><p>Mùa '+DATA.meta.season+' · số liệu '+DATA.meta.tierlq+' · '+H.size+' tướng</p></div><button class="ghost" data-act="reset">Ván mới</button></header>';
+  // setup
+  h+='<section class="card"><h2>Thiết lập</h2><p class="sub">Chọn mức rank và đường bạn sẽ chơi. Gợi ý đổi theo từng mức.</p><div class="ranks">';
+  RANKS.forEach((r,i)=>{h+='<button class="rk'+(i===S.rank?' on':'')+'" data-act="rank" data-i="'+i+'"><b>'+r.name+'</b><span>'+r.tag+'</span></button>'});
+  h+='</div><div class="lab">Đường của bạn</div><div class="lanes">';
+  for(const l of LANES) h+='<button class="ln'+(l===S.lane?' on':'')+'" data-act="lane" data-l="'+l+'">'+LN[l]+'</button>';
+  h+='</div><div class="lab">Đội nào chọn trước?</div><div class="lanes" style="grid-template-columns:repeat(3,1fr)">'
+   +'<button class="ln'+(S.first==='me'?' on':'')+'" data-act="first" data-v="me">Bạn trước</button><button class="ln'+(S.first==='en'?' on':'')+'" data-act="first" data-v="en">Địch trước</button><button class="ln" data-act="rand">Random</button></div>'
+   +'<div class="lab">Bạn chọn ở lượt số</div><div class="lanes">'+MYS(S.first).map(n=>'<button class="ln'+(n===S.pos?' on':'')+'" data-act="pos" data-n="'+n+'">'+n+'</button>').join('')+'</div></section>';
+  // bans
+  h+='<section class="card"><h2><span class="n">1</span>Bảng cấm</h2><p class="sub">Mỗi bên cấm 5 tướng (mỗi người 1), nhập lúc nào cũng được. Tướng bị cấm không ai chọn được và không bao giờ xuất hiện trong gợi ý.</p>';
+  h+='<div class="lab">Đội bạn cấm</div><div class="bans">';
+  S.banMe.forEach((n,i)=>{h+=slot('ban',n,'data-act="ban" data-s="banMe" data-i="'+i+'"')});
+  h+='</div><div class="lab">Địch cấm</div><div class="bans">';
+  S.banEn.forEach((n,i)=>{h+=slot('ban',n,'data-act="ban" data-s="banEn" data-i="'+i+'"')});
+  h+='</div>';
+  const bs=banSuggest(st,H);
+  h+='<div class="lab">Gợi ý cấm (chạm để thêm vào đội bạn)</div><div class="sg">';
+  const free=S.banMe.some(x=>!x);
+  for(const b of bs) h+='<button class="chip" data-act="banadd" data-n="'+esc(b.h.n)+'"'+(free?'':' disabled')+'><b>'+esc(b.h.n)+'</b><small>'+esc(b.why)+'</small></button>';
+  h+='</div></section>';
+  // picks
+  h+='<section class="card"><h2><span class="n">2</span>Lượt chọn</h2><p class="sub">Thứ tự 1-2-2-2-2-1. Địch chọn tướng nào thì nhập theo thứ tự, rồi chạm nút đường để đổi đường bạn đoán.</p>';
+  h+='<div class="sg">'+ORD.map((o,i)=>'<span class="tk '+(((o===0)===(S.first==='me'))?'me':'en')+(i+1<nowN?' d':'')+(i+1===nowN?' c':'')+(i+1===S.pos?' u':'')+'">'+(i+1)+'</span>').join('')+'</div><p class="sub" style="margin-top:8px"><b>'+turnInfo()+'</b></p>';
+  h+='<div class="pk head one"><div></div><div>Đội bạn</div></div>';
+  for(const l of LANES){const mine=l===S.lane;h+='<div class="pk one"><div class="l">'+LN[l]+(mine?'<small>BẠN</small>':'')+'</div>'+slot('me',S.me[l],'data-act="pick" data-s="me" data-l="'+l+'"',mine?' myl':'')+'</div>'}
+  h+='<div class="lab">Địch đã chọn (đoán đường)</div>';
+  S.enP.forEach((x,i)=>{h+='<div class="pk one2" style="grid-template-columns:1fr auto">'+slot('en',x&&x.n,'data-act="epick" data-i="'+i+'"')+(x?'<button class="chip" data-act="elane" data-i="'+i+'">'+LN[x.l]+' ↻</button>':'<span></span>')+'</div>'});
+  h+='</section>';
+  h+=counterCard(st)+careCard(st);
+  // enemy prediction
+  const pr=enemyPredict(st,H);
+  h+='<section class="card"><h2><span class="n">3</span>Địch có thể chọn gì</h2><p class="sub">'+(nBans?'Dự đoán theo mức rank đã chọn, sau khi trừ các tướng bị cấm và đã chọn.':'Nhập bảng cấm để thấy địch bị mất lựa chọn nào. Hiện là dự đoán chưa tính cấm.')+'</p>';
+  for(const p of pr){
+    h+='<div class="pred"><div class="ph">'+LN[p.L]+'<span>'+(p.locked?'đã chọn (đoán đường)':'dự đoán')+'</span></div>';
+    if(p.locked){const hh=H.get(p.locked);h+='<div class="lock">'+av(hh)+'<b>'+esc(hh.n)+'</b></div>'}
+    else{
+      h+='<div class="row">';
+      if(!p.top.length) h+='<span class="empty">Không còn tướng phù hợp</span>';
+      for(const t of p.top) h+='<span class="chip">'+av(t.h,1)+'<b>'+esc(t.h.n)+'</b>'+(t.h.g&&t.h.g[3]?'<small>'+t.h.g[3]+'</small>':'')+'</span>';
+      h+='</div>';
+      for(const x of p.lost) h+='<div class="loss">Cấm '+esc(x.ban.n)+' → địch phải đổi sang '+(x.to?esc(x.to.n):'tướng khác')+'</div>';
+    }
+    h+='</div>';
+  }
+  h+='</section>';
+  // suggestions
+  const r=suggest(st,H);
+  h+='<section class="card"><h2><span class="n">4</span>5 gợi ý cho đường '+LN[S.lane]+'</h2><p class="sub">Mức: '+R.name+(r.lock?' · bạn đang khoá '+esc(r.lock):'')+'. '+(r.E?'Có tính khắc chế địch. ':'Chưa có tướng địch, chưa tính khắc chế. ')+(r.A?'Có tính đồng đội.':'Chưa có đồng đội, chưa tính đội hình.')+'</p>';
+  if(!r.top.length) h+='<div class="empty">Không còn tướng nào qua được bước kiểm tra cho đường này. Thử bỏ bớt cấm/chọn.</div>';
+  r.top.forEach((x,i)=>{
+    const noE=!r.E, oppName=st.en[S.lane];
+    h+='<div class="sugg"><div class="rank">'+(i+1)+'</div>'+av(x.h)+'<div class="bd"><div class="hd"><b>'+esc(x.h.n)+'</b><span class="sc">'+Math.round(x.score)+'</span></div><div class="cls">'+x.h.c+' · tier '+x.li[0]+(x.li[2]===1?' (đường phụ)':'')+' · khó '+x.h.d.toFixed(1).replace('.',',')+'/5</div>'
+      +'<p class="why">'+x.parts.why.map(w=>'<span>'+esc(w)+'</span>').join('')+'</p>'
+      +(x.parts.warn?'<p class="warn">⚠ '+esc(x.parts.warn)+'</p>':'')
+      +'<p class="chk"><i>✓</i> đường · <i>✓</i> chưa cấm/chọn · '+(oppName?'<i>✓</i> không bị '+esc(oppName)+' khắc chế trực tiếp':'– chưa có địch cùng đường')+' · <i>✓</i> hợp mức rank</p>'
+      +'<div class="ac"><button class="btn" data-act="take" data-n="'+esc(x.h.n)+'">Chọn con này</button></div></div></div>';
+  });
+  h+='</section>';
+  if(r.rej.length){
+    h+='<details data-id="rej"><summary>Vì sao các tướng mạnh khác bị loại</summary><div class="in">';
+    for(const x of r.rej) h+='<div class="rejl"><b>'+esc(x.h.n)+'</b><span>'+esc(x.why)+'</span></div>';
+    h+='</div></details>';
+  }
+  // sources
+  const m=DATA.meta;
+  h+='<details data-id="src"><summary>Nguồn, cách tính, lưu ý</summary><div class="in"><b>Dữ liệu</b><ul>'
+    +'<li>Meta theo đường: tierlq.com, mùa '+m.season+', cập nhật '+m.tierlq+' (sau bản cập nhật '+m.patch+').</li>'
+    +'<li>Tỉ lệ thắng/chọn/cấm và bậc T0–T4: bảng phân bậc Garena trong game, ngày '+m.garena+'. Có '+DATA.heroes.filter(x=>!x.g).length+' tướng chưa có số Garena nên dùng điểm tier theo đường.</li>'
+    +'<li>Khắc chế: 2 nguồn là bảng khắc chế cellphones.com.vn (23/03/2026), hoanghamobile.com (cùng nội dung nên tính là 1 nguồn) và danh sách khắc chế/phối hợp trên tierlq. Cặp có cả 2 nguồn ghi "2 nguồn", chỉ 1 nguồn ghi "1 nguồn". Cặp 2 nguồn mâu thuẫn nhau đã bị bỏ.</li>'
+    +'<li>Danh sách '+m.count+' tướng khớp giữa tierlq và hoanghamobile. Game có thể đang 130, nếu thiếu tướng thì dùng mục Thêm tướng bên dưới.</li></ul>'
+    +'<b>Cách tính theo mức rank</b><ul>'
+    +'<li>Không có nguồn công khai nào cho số liệu riêng từng mức rank. Mức rank ở đây là cách trộn: rank thấp nghiêng về số liệu Garena số đông và độ dễ chơi, rank cao nghiêng về điểm meta giải đấu, khắc chế và đội hình.</li>'
+    +'<li>Mỗi gợi ý phải qua kiểm tra: chưa bị cấm hay chọn, chơi được đường, không bị tướng địch cùng đường khắc chế trực tiếp bằng 2 nguồn, không quá khó cho mức rank, không phải tier D.</li>'
+    +'<li>Độ khó là ước tính theo vai trò và hiểu biết chung, không có nguồn. Cân đội hình (đỡ đòn, sát thương phép) cũng là quy tắc chung.</li></ul>'
+    +'<b>Lưu ý</b><ul><li>Bản cập nhật cân bằng mới sẽ làm số liệu lệch. Gợi ý để tham khảo, không thay được phán đoán trong trận.</li><li>Cấm áp dụng cho cả 2 đội.</li></ul></div></details>';
+  // add hero
+  h+='<details data-id="add"><summary>Thêm tướng mới (nếu game có tướng chưa có ở đây)</summary><div class="in"><p class="sub">Tướng thêm chỉ có tier đường bạn nhập, chưa có khắc chế hay phối hợp.</p>'
+    +'<form class="add" id="addf"><input name="n" placeholder="Tên tướng" required maxlength="24" autocomplete="off"><select name="c">'+CLS.map(c=>'<option>'+c+'</option>').join('')+'</select>'
+    +'<select name="l">'+LANES.map(l=>'<option value="'+l+'">Đường '+LN[l]+'</option>').join('')+'</select>'
+    +'<select name="t"><option value="S">Tier S (rất mạnh)</option><option value="A">Tier A</option><option value="B" selected>Tier B</option><option value="C">Tier C</option></select>'
+    +'<p class="warn fm" role="alert"></p><button class="btn" type="submit">Thêm tướng</button></form>';
+  if(S.custom.length){h+='<div class="lab">Đã thêm</div><div class="sg">'+S.custom.map(c=>'<span class="chip">'+esc(c.n)+' <button class="chip" data-act="delc" data-n="'+esc(c.n)+'" style="padding:2px 8px">Xoá</button></span>').join('')+'</div>'}
+  h+='</div></details>';
+  h+='<p class="foot">Dữ liệu cộng đồng, không phải của Garena. Chưa kiểm trên iPhone thật.</p>';
+  return h;
+}
+function render(){
+  const open=[...document.querySelectorAll('#app details[open]')].map(d=>d.dataset.id);
+  const y=window.scrollY;
+  $('#app').innerHTML=view();
+  for(const id of open){const d=document.querySelector('#app details[data-id="'+id+'"]');if(d)d.open=true}
+  window.scrollTo(0,y);
+  save();
+}
+/* picker */
+function openPicker(o){pk=Object.assign({q:'',cls:'',onlyLane:!!o.lane},o);$('#sheet .pan').innerHTML='';$('#sheet').hidden=false;drawPicker();setTimeout(()=>{const i=$('#pq');if(i&&matchMedia('(pointer:fine)').matches)i.focus()},30)}
+function closePicker(){pk=null;$('#sheet').hidden=true}
+function listHTML(){
+  const st=stateForEngine(),used=usedSet(st,pk.kind==='pick'&&pk.side==='me'?pk.lane:undefined),cur=pk.cur;
+  let arr=[...H.values()];
+  const q=norm(pk.q.trim());
+  if(q) arr=arr.filter(h=>norm(h.n).includes(q));
+  if(pk.cls) arr=arr.filter(h=>h.c===pk.cls);
+  if(pk.lane&&pk.onlyLane) arr=arr.filter(h=>h.l[pk.lane]);
+  arr.sort((a,b)=>{
+    if(pk.lane){const x=a.l[pk.lane]?a.l[pk.lane][1]:-1,y=b.l[pk.lane]?b.l[pk.lane][1]:-1;if(x!==y)return y-x}
+    return a.n.localeCompare(b.n,'vi');
+  });
+  let h='';
+  for(const x of arr){
+    const u=used.get(x.n)&&x.n!==cur;
+    h+='<button class="hb" data-act="ppick" data-n="'+esc(x.n)+'"'+(u?' disabled':'')+'>'+av(x)+'<span class="nm">'+esc(x.n)+'</span><small>'+(u?esc(used.get(x.n)):(pk.lane&&x.l[pk.lane]?'tier '+x.l[pk.lane][0]:x.c))+'</small></button>';
+  }
+  if(!arr.length) h+='<div class="empty" style="grid-column:1/-1">Không thấy tướng nào</div>';
+  return h;
+}
+function drawList(){const l=$('#sheet .hl');if(l)l.innerHTML=listHTML()}
+function drawPicker(){
+  if(!pk) return;
+  const f0=$('#sheet .fl'),fx=f0?f0.scrollLeft:0;
+  let h='<div class="ph"><b>'+esc(pk.title)+'</b>'+(pk.cur?'<button class="btn sec" data-act="pclear">Bỏ chọn</button>':'')+'<button class="btn sec" data-act="pclose">Đóng</button></div>'
+   +'<input id="pq" type="search" placeholder="Tìm tên tướng" value="'+esc(pk.q)+'" autocomplete="off" autocapitalize="off" spellcheck="false">'
+   +'<div class="fl"><button class="chip'+(pk.cls?'':' on')+'" data-act="pcls" data-c="">Tất cả</button>'+CLS.map(c=>'<button class="chip'+(pk.cls===c?' on':'')+'" data-act="pcls" data-c="'+c+'">'+c+'</button>').join('')+'</div>';
+  if(pk.lane) h+='<label class="tgl"><input type="checkbox" id="ponly"'+(pk.onlyLane?' checked':'')+'> Chỉ tướng chơi được đường '+LN[pk.lane]+'</label>';
+  h+='<div class="hl">'+listHTML()+'</div>';
+  $('#sheet .pan').innerHTML=h;
+  const f1=$('#sheet .fl');if(f1)f1.scrollLeft=fx;
+}
+function assign(name){
+  if(!pk) return;
+  if(pk.kind==='ban'){S[pk.side][pk.idx]=name}
+  else if(pk.kind==='epick'){ S.enP[pk.idx]=name?{n:name,l:guess(name,pk.idx)}:null }
+  else{ if(name) S[pk.side][pk.lane]=name; else delete S[pk.side][pk.lane] }
+  closePicker();render();
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');
+  if(!t){if(e.target.id==='sheet')closePicker();return}
+  const a=t.dataset.act;
+  if(t.disabled) return;
+  if(a==='rank'){S.rank=+t.dataset.i;render()}
+  else if(a==='lane'){S.lane=t.dataset.l;render()}
+  else if(a==='ban'){const i=+t.dataset.i,s=t.dataset.s;openPicker({kind:'ban',side:s,idx:i,cur:S[s][i],title:(s==='banMe'?'Đội bạn':'Địch')+' cấm ô '+(i+1)})}
+  else if(a==='pick'){const l=t.dataset.l,s=t.dataset.s;openPicker({kind:'pick',side:s,lane:l,cur:S[s][l],title:(s==='me'?'Đội bạn':'Địch')+' · đường '+LN[l]})}
+  else if(a==='banadd'){const i=S.banMe.findIndex(x=>!x);if(i>=0){S.banMe[i]=t.dataset.n;render()}}
+  else if(a==='take'){S.me[S.lane]=t.dataset.n;render()}
+  else if(a==='reset'){
+    if(!armed){armed=true;t.textContent='Chạm lại để xoá';setTimeout(()=>{armed=false;if(t.isConnected)t.textContent='Ván mới'},3000)}
+    else{armed=false;const c=S.custom,r=S.rank,l=S.lane;S=blank();S.custom=c;S.rank=r;S.lane=l;render()}
+  }
+  else if(a==='first'||a==='rand'){const k=MYS(S.first).indexOf(S.pos);S.first=a==='rand'?(Math.random()<.5?'me':'en'):t.dataset.v;S.pos=MYS(S.first)[k<0?0:k];render()}
+  else if(a==='pos'){S.pos=+t.dataset.n;render()}
+  else if(a==='epick'){const i=+t.dataset.i;openPicker({kind:'epick',idx:i,cur:S.enP[i]&&S.enP[i].n,title:'Địch chọn · tướng thứ '+(i+1)+' của địch'})}
+  else if(a==='elane'){const i=+t.dataset.i,x=S.enP[i];if(x){const tk=new Set(S.enP.filter((y,j)=>y&&j!==i).map(y=>y.l)),fr=LANES.filter(l=>!tk.has(l));x.l=fr[(fr.indexOf(x.l)+1)%fr.length];render()}}
+  else if(a==='pclose')closePicker();
+  else if(a==='pclear')assign(null);
+  else if(a==='pcls'){pk.cls=t.dataset.c;drawPicker()}
+  else if(a==='ppick')assign(t.dataset.n);
+  else if(a==='delc'){const n=t.dataset.n;S.custom=S.custom.filter(c=>c.n!==n);for(const k of ['banMe','banEn'])S[k]=S[k].map(x=>x===n?null:x);for(const l of LANES)if(S.me[l]===n)delete S.me[l];S.enP=S.enP.map(x=>x&&x.n===n?null:x);rebuild();render()}
+});
+document.addEventListener('input',e=>{if(e.target.id==='pq'&&pk){pk.q=e.target.value;drawList()}});
+document.addEventListener('change',e=>{if(e.target.id==='ponly'&&pk){pk.onlyLane=e.target.checked;drawPicker()}});
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='addf') return;
+  e.preventDefault();
+  const f=new FormData(e.target),n=String(f.get('n')||'').trim().slice(0,24),c=f.get('c'),l=f.get('l'),t=f.get('t');
+  if(!n||!CLS.includes(c)||!LANES.includes(l)||!TSCORE[t]) return;
+  if([...H.keys()].some(k=>norm(k)===norm(n))){e.target.querySelector('.fm').textContent='Tướng này đã có trong danh sách.';return}
+  const hero={n,c,mg:c==='Pháp sư'?1:0,l:{[l]:[t,TSCORE[t],0]},g:null,p:null,sy:[],cb:{},d:DEFD[c],custom:1};
+  S.custom.push(hero);rebuild();render();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pk)closePicker()});
+load();render();
+
+</script></body></html>
